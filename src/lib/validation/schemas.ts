@@ -18,6 +18,8 @@ export const LIMITS = {
   username: { min: 3, max: 24 },
   displayName: { min: 1, max: 40 },
   bio: 300,
+  pronouns: 24,
+  location: 60,
   profileTags: 12,
   postCaption: 2200,
   postTags: 10,
@@ -103,6 +105,8 @@ export const profileCreateSchema = z.object({
   bio: z.string().trim().max(LIMITS.bio).optional().or(z.literal('')),
   themePreset: z.enum(THEME_PRESETS).default('dark'),
   accentColor: accentColorSchema.optional().nullable(),
+  pronouns: z.string().trim().max(LIMITS.pronouns).optional().or(z.literal('')),
+  location: z.string().trim().max(LIMITS.location).optional().or(z.literal('')),
   tags: z.array(tagSchema).max(LIMITS.profileTags).default([]),
 });
 
@@ -121,6 +125,151 @@ export const profileUpdateSchema = profileCreateSchema.partial();
 // ---------------------------------------------------------------------------
 // Posts, achievements, boards
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// About sections
+//
+// LinkedIn's profile structure, pointed at a person rather than a résumé: what
+// you do for the love of it, what you can do, how you talk, what you are into
+// right now. Every list is capped, so a profile stays one small document read
+// in one query, and nobody can use a profile as free storage.
+// ---------------------------------------------------------------------------
+export const HOBBY_LEVELS = ['curious', 'learning', 'regular', 'obsessed'] as const;
+export const LANGUAGE_LEVELS = ['basic', 'conversational', 'fluent', 'native'] as const;
+export const CURRENTLY_KINDS = [
+  'reading', 'listening', 'watching', 'making', 'learning', 'playing',
+] as const;
+export const FAVORITE_KINDS = [
+  'book', 'film', 'album', 'artist', 'food', 'place', 'game',
+] as const;
+export const PLACE_KINDS = ['home', 'lived', 'visited', 'dream'] as const;
+
+export const ABOUT_LIMITS = {
+  hobbies: 20,
+  skills: 20,
+  languages: 10,
+  currently: 6,
+  favorites: 20,
+  places: 20,
+  links: 6,
+} as const;
+
+const line = (max: number) =>
+  z.string().trim().min(1, 'This can’t be empty.').max(max, `At most ${max} characters.`);
+
+/** Keeps the first of any case-insensitive duplicates. */
+function uniqueBy<T>(key: (item: T) => string) {
+  return (items: T[]) => {
+    const seen = new Set<string>();
+    return items.filter((item) => {
+      const k = key(item).toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  };
+}
+
+/** Blank means "not set", so an empty year box is not a validation error. */
+const optionalYear = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? undefined : v),
+  z.coerce
+    .number()
+    .int('Use a whole year.')
+    .min(1900, 'Pick a real year.')
+    .refine((y) => y <= new Date().getFullYear(), 'That year hasn’t happened yet.')
+    .optional()
+);
+
+/**
+ * Links are the one field here that other people click, so they get the
+ * strictest check: https only (no javascript:, data:, or plain http), no
+ * credentials embedded in the URL, and a real hostname.
+ */
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(200, 'That link is too long.')
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return u.protocol === 'https:' && !u.username && !u.password && u.hostname.includes('.');
+    } catch {
+      return false;
+    }
+  }, 'Use a full link starting with https://');
+
+export const hobbySchema = z.object({
+  name: line(40),
+  level: z.enum(HOBBY_LEVELS),
+  since: optionalYear,
+});
+
+export const languageSchema = z.object({
+  name: line(30),
+  level: z.enum(LANGUAGE_LEVELS),
+});
+
+export const currentlySchema = z.object({
+  kind: z.enum(CURRENTLY_KINDS),
+  value: line(80),
+});
+
+export const favoriteSchema = z.object({
+  kind: z.enum(FAVORITE_KINDS),
+  value: line(80),
+});
+
+export const placeSchema = z.object({
+  name: line(60),
+  kind: z.enum(PLACE_KINDS),
+});
+
+export const linkSchema = z.object({
+  label: line(30),
+  url: httpsUrl,
+});
+
+const cap = (n: number) => `Up to ${n} — remove one to add another.`;
+
+export const aboutSectionSchemas = {
+  hobbies: z
+    .array(hobbySchema)
+    .max(ABOUT_LIMITS.hobbies, cap(ABOUT_LIMITS.hobbies))
+    .transform(uniqueBy((h) => h.name)),
+  skills: z
+    .array(line(40))
+    .max(ABOUT_LIMITS.skills, cap(ABOUT_LIMITS.skills))
+    .transform(uniqueBy((s) => s)),
+  languages: z
+    .array(languageSchema)
+    .max(ABOUT_LIMITS.languages, cap(ABOUT_LIMITS.languages))
+    .transform(uniqueBy((l) => l.name)),
+  currently: z
+    .array(currentlySchema)
+    .max(ABOUT_LIMITS.currently, cap(ABOUT_LIMITS.currently)),
+  favorites: z
+    .array(favoriteSchema)
+    .max(ABOUT_LIMITS.favorites, cap(ABOUT_LIMITS.favorites))
+    .transform(uniqueBy((f) => `${f.kind}:${f.value}`)),
+  places: z
+    .array(placeSchema)
+    .max(ABOUT_LIMITS.places, cap(ABOUT_LIMITS.places))
+    .transform(uniqueBy((pl) => `${pl.kind}:${pl.name}`)),
+  links: z
+    .array(linkSchema)
+    .max(ABOUT_LIMITS.links, cap(ABOUT_LIMITS.links))
+    .transform(uniqueBy((l) => l.url)),
+} as const;
+
+export type AboutSection = keyof typeof aboutSectionSchemas;
+
+/**
+ * The allowlist of section names. A section name becomes a field path in the
+ * database update, so anything not on this list must never reach it —
+ * otherwise "section" is a way to write isAdmin.
+ */
+export const ABOUT_SECTIONS = Object.keys(aboutSectionSchemas) as AboutSection[];
+
 export const postCreateSchema = z.object({
   caption: z.string().trim().max(LIMITS.postCaption).optional().or(z.literal('')),
   mediaUrl: mediaUrlSchema,

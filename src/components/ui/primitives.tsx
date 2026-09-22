@@ -1,7 +1,9 @@
 'use client';
 
 import { useFormStatus } from 'react-dom';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type {
+  ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes,
+} from 'react';
 
 /** Shared shell styling so every surface picks up the active theme preset. */
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
@@ -89,6 +91,10 @@ const inputBase =
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   // 16px font size stops iOS Safari zooming the viewport on focus.
   return <input {...props} className={`${inputBase} ${props.className ?? ''}`} />;
+}
+
+export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={`${inputBase} cursor-pointer ${props.className ?? ''}`} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {

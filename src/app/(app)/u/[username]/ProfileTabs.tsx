@@ -3,14 +3,16 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { PublicAchievement, PublicBoard, PublicPost } from '@/lib/db/dto';
+import type { ProfileAbout } from '@/lib/db/types';
+import { AboutView } from '@/components/about/AboutView';
 import { PostFeed } from '@/components/LoadMore';
 import { Card, Empty } from '@/components/ui/primitives';
 import { loadMoreUserPostsAction } from './actions';
 
-type Tab = 'grid' | 'boards' | 'timeline';
+type Tab = 'grid' | 'about' | 'boards' | 'timeline';
 
 export function ProfileTabs({
-  posts, postsCursor, boards, achievements, viewerId, profileId,
+  posts, postsCursor, boards, achievements, viewerId, profileId, about, isSelf,
 }: {
   posts: PublicPost[];
   postsCursor: string | null;
@@ -18,11 +20,14 @@ export function ProfileTabs({
   achievements: PublicAchievement[];
   viewerId: string | null;
   profileId: string;
+  about: ProfileAbout;
+  isSelf: boolean;
 }) {
   const [tab, setTab] = useState<Tab>('grid');
 
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: 'grid', label: 'Archive', count: posts.length },
+    { id: 'about', label: 'About', count: Object.values(about).reduce((n, l) => n + l.length, 0) },
     { id: 'boards', label: 'Boards', count: boards.length },
     { id: 'timeline', label: 'Timeline', count: achievements.length },
   ];
@@ -59,6 +64,8 @@ export function ProfileTabs({
             emptyTitle="No posts yet"
           />
         )}
+
+        {tab === 'about' && <AboutView about={about} isSelf={isSelf} />}
 
         {tab === 'boards' && (
           boards.length === 0 ? (

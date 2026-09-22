@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireUserId } from '@/lib/auth/guards';
 import {
-  mediaUrlSchema, profileCreateSchema, profileUpdateSchema, usernameSchema,
+  ABOUT_SECTIONS, aboutSectionSchemas, mediaUrlSchema, profileCreateSchema,
+  profileUpdateSchema, usernameSchema, type AboutSection,
 } from '@/lib/validation/schemas';
 import {
-  createProfile, getOwnProfile, isUsernameAvailable, updateProfile,
+  createProfile, getOwnProfile, isUsernameAvailable, updateProfile, updateProfileSection,
 } from '@/lib/db/repositories/profiles';
 import { guarded, ok, fail, type ActionResult } from './_result';
 
@@ -17,7 +18,9 @@ function fromForm(formData: FormData) {
     username: String(formData.get('username') ?? ''),
     displayName: String(formData.get('displayName') ?? ''),
     bio: String(formData.get('bio') ?? ''),
-    themePreset: String(formData.get('themePreset') ?? 'minimal'),
+    pronouns: String(formData.get('pronouns') ?? ''),
+    location: String(formData.get('location') ?? ''),
+    themePreset: String(formData.get('themePreset') ?? 'dark'),
     accentColor: String(formData.get('accentColor') ?? '') || null,
     tags: tagsRaw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean),
   };
@@ -102,4 +105,39 @@ export async function checkUsernameAction(raw: string): Promise<{ available: boo
     return { available: false, reason: parsed.error.errors[0]?.message };
   }
   return { available: await isUsernameAvailable(parsed.data) };
+}
+
+/**
+ * Saves one About section (hobbies, skills, languages, …) as a whole list.
+ *
+ * Called directly with structured data rather than a FormData post, because a
+ * list of objects does not survive a flat form. Everything arriving here is
+ * untrusted JSON, so the section name is checked against the allowlist and the
+ * value is parsed by that section's schema before anything is written.
+ */
+export async function saveAboutSectionAction(
+  section: string,
+  value: unknown
+): Promise<ActionResult> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+
+    if (!(ABOUT_SECTIONS as readonly string[]).includes(section)) {
+      return fail('Unknown section.');
+    }
+    const key = section as AboutSection;
+
+    const parsed = aboutSectionSchemas[key].safeParse(value);
+    if (!parsed.success) {
+      const issue = parsed.error.errors[0];
+      const row = typeof issue?.path[0] === 'number' ? ` (row ${issue.path[0] + 1})` : '';
+      return fail(`${issue?.message ?? 'Check that section and try again.'}${row}`);
+    }
+
+    await updateProfileSection(userId, key, parsed.data as unknown[]);
+
+    revalidatePath('/settings');
+    revalidatePath('/u/[username]', 'page');
+    return ok();
+  });
 }

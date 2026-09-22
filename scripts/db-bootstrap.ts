@@ -15,7 +15,11 @@ import { MongoClient } from 'mongodb';
 import { bootstrap } from '../src/lib/db/bootstrap';
 
 async function main() {
-  const uri = process.env.MONGODB_URI;
+  // Schema changes need collMod, which the app's own database user
+  // deliberately lacks — a running app that can rewrite its validators could
+  // have them switched off by one bad request. Migrations use a separate,
+  // more privileged user when one is configured.
+  const uri = process.env.MONGODB_MIGRATE_URI ?? process.env.MONGODB_URI;
   if (!uri) {
     console.error('MONGODB_URI is not set. Add it to .env.local first.');
     process.exit(1);

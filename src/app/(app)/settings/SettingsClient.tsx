@@ -13,27 +13,35 @@ import { signOutAction } from '@/app/actions/auth';
 import { LIMITS, type ThemePreset } from '@/lib/validation/schemas';
 import { ThemePicker } from '@/components/ThemePicker';
 import { MediaUploader } from '@/components/MediaUploader';
+import { AboutEditor } from '@/components/about/AboutEditor';
 import {
   Avatar, Banner, Button, Card, Empty, Field, Input, SubmitButton, Textarea,
 } from '@/components/ui/primitives';
 
-type Tab = 'profile' | 'boards' | 'timeline' | 'privacy';
+type Tab = 'profile' | 'about' | 'boards' | 'timeline' | 'privacy';
+const TABS: Tab[] = ['profile', 'about', 'boards', 'timeline', 'privacy'];
 
 export function SettingsClient({
   profile,
   blocked,
   boards,
   achievements,
+  initialTab,
 }: {
   profile: PublicProfile;
   blocked: ProfileMini[];
   boards: PublicBoard[];
   achievements: PublicAchievement[];
+  /** From ?tab=, so "Edit About" on a profile lands on the right tab. */
+  initialTab?: string;
 }) {
-  const [tab, setTab] = useState<Tab>('profile');
+  const [tab, setTab] = useState<Tab>(
+    TABS.includes(initialTab as Tab) ? (initialTab as Tab) : 'profile'
+  );
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'profile', label: 'Profile' },
+    { id: 'about', label: 'About' },
     { id: 'boards', label: 'Boards' },
     { id: 'timeline', label: 'Timeline' },
     { id: 'privacy', label: 'Privacy' },
@@ -59,6 +67,7 @@ export function SettingsClient({
 
       <div className="mt-5">
         {tab === 'profile' && <ProfileTab profile={profile} />}
+        {tab === 'about' && <AboutEditor about={profile.about} />}
         {tab === 'boards' && <BoardsTab boards={boards} />}
         {tab === 'timeline' && <TimelineTab achievements={achievements} />}
         {tab === 'privacy' && <PrivacyTab blocked={blocked} />}
@@ -126,6 +135,29 @@ function ProfileTab({ profile }: { profile: PublicProfile }) {
             required
           />
         </Field>
+
+        <div className="flex gap-3">
+          <div className="w-32 flex-none">
+            <Field label="Pronouns">
+              <Input
+                name="pronouns"
+                defaultValue={profile.pronouns ?? ''}
+                maxLength={LIMITS.pronouns}
+                placeholder="she/her"
+              />
+            </Field>
+          </div>
+          <div className="min-w-0 flex-1">
+            <Field label="Location">
+              <Input
+                name="location"
+                defaultValue={profile.location ?? ''}
+                maxLength={LIMITS.location}
+                placeholder="Algiers"
+              />
+            </Field>
+          </div>
+        </div>
 
         <Field label="Bio" hint={`${bio.length}/${LIMITS.bio}`}>
           <Textarea

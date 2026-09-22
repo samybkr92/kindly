@@ -69,11 +69,29 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
           <div className="mt-3">
             <h1 className="font-display text-2xl text-ink">{profile.displayName}</h1>
-            <p className="text-sm text-muted">@{profile.username}</p>
+            <p className="text-sm text-muted">
+              {['@' + profile.username, profile.pronouns, profile.location]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
           </div>
 
           {profile.bio && (
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">{profile.bio}</p>
+          )}
+
+          {/* The most "alive" About section, surfaced in the header so a
+              visitor sees what someone is into right now without a tab. */}
+          {profile.about.currently.length > 0 && (
+            <p className="mt-2 text-sm text-muted">
+              {profile.about.currently.slice(0, 2).map((c, i) => (
+                <span key={i}>
+                  {i > 0 && ' · '}
+                  {c.kind === 'listening' ? 'Listening to' : c.kind[0].toUpperCase() + c.kind.slice(1)}{' '}
+                  <span className="text-ink">{c.value}</span>
+                </span>
+              ))}
+            </p>
           )}
 
           {profile.tags.length > 0 && (
@@ -105,6 +123,8 @@ export default async function ProfilePage({ params }: { params: { username: stri
             achievements={achievements}
             viewerId={viewerId?.toHexString() ?? null}
             profileId={profile.id}
+            about={profile.about}
+            isSelf={isSelf}
           />
         </div>
       </main>

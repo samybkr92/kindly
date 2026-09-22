@@ -13,6 +13,30 @@ export type ThemePreset = 'minimal' | 'warm' | 'dark' | 'pastel' | 'retro';
 export type MediaType = 'image' | 'video';
 export type ReportStatus = 'pending' | 'reviewed' | 'actioned' | 'dismissed';
 
+export type HobbyLevel = 'curious' | 'learning' | 'regular' | 'obsessed';
+export type LanguageLevel = 'basic' | 'conversational' | 'fluent' | 'native';
+export type CurrentlyKind = 'reading' | 'listening' | 'watching' | 'making' | 'learning' | 'playing';
+export type FavoriteKind = 'book' | 'film' | 'album' | 'artist' | 'food' | 'place' | 'game';
+export type PlaceKind = 'home' | 'lived' | 'visited' | 'dream';
+
+export interface Hobby { name: string; level: HobbyLevel; since?: number }
+export interface Language { name: string; level: LanguageLevel }
+export interface CurrentlyItem { kind: CurrentlyKind; value: string }
+export interface Favorite { kind: FavoriteKind; value: string }
+export interface Place { name: string; kind: PlaceKind }
+export interface ProfileLink { label: string; url: string }
+
+/** LinkedIn-shaped, but about the person rather than the job. */
+export interface ProfileAbout {
+  hobbies: Hobby[];
+  skills: string[];
+  languages: Language[];
+  currently: CurrentlyItem[];
+  favorites: Favorite[];
+  places: Place[];
+  links: ProfileLink[];
+}
+
 /** profiles._id is the Auth.js users._id — one identity, one profile. */
 export interface ProfileDoc {
   _id: ObjectId;
@@ -25,6 +49,16 @@ export interface ProfileDoc {
   themePreset: ThemePreset;
   accentColor?: string;
   tags: string[];
+  pronouns?: string;
+  location?: string;
+  /** About sections — optional because profiles created earlier lack them. */
+  hobbies?: Hobby[];
+  skills?: string[];
+  languages?: Language[];
+  currently?: CurrentlyItem[];
+  favorites?: Favorite[];
+  places?: Place[];
+  links?: ProfileLink[];
   isAdmin: boolean;
   followerCount: number;
   followingCount: number;

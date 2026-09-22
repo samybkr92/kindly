@@ -1,5 +1,8 @@
 import type { Db, IndexSpecification, CreateIndexesOptions } from 'mongodb';
 import { COLLECTIONS } from './names';
+import {
+  ABOUT_LIMITS, CURRENTLY_KINDS, FAVORITE_KINDS, HOBBY_LEVELS, LANGUAGE_LEVELS, PLACE_KINDS,
+} from '../validation/schemas';
 
 /**
  * Collection setup: indexes and JSON Schema validators.
@@ -94,6 +97,13 @@ export const INDEXES: Record<string, IndexDef[]> = {
 
 const objectId = { bsonType: 'objectId' };
 const date = { bsonType: 'date' };
+const text = (max: number) => ({ bsonType: 'string', minLength: 1, maxLength: max });
+const list = (max: number, items: Record<string, unknown>) => ({ bsonType: 'array', maxItems: max, items });
+const entry = (required: string[], properties: Record<string, unknown>) => ({
+  bsonType: 'object',
+  required,
+  properties,
+});
 
 export const VALIDATORS: Record<string, Record<string, unknown>> = {
   [COLLECTIONS.profiles]: {
@@ -109,6 +119,38 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       themePreset: { enum: ['minimal', 'warm', 'dark', 'pastel', 'retro'] },
       accentColor: { bsonType: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
       tags: { bsonType: 'array', maxItems: 12, items: { bsonType: 'string', maxLength: 24 } },
+      pronouns: { bsonType: 'string', maxLength: 24 },
+      location: { bsonType: 'string', maxLength: 60 },
+      // About sections. Optional, so profiles created before they existed stay
+      // valid; bounded, so a profile cannot become a storage bucket.
+      hobbies: list(ABOUT_LIMITS.hobbies, entry(['name', 'level'], {
+        name: text(40),
+        level: { enum: [...HOBBY_LEVELS] },
+        since: { bsonType: ['int', 'long', 'double'], minimum: 1900 },
+      })),
+      skills: list(ABOUT_LIMITS.skills, text(40)),
+      languages: list(ABOUT_LIMITS.languages, entry(['name', 'level'], {
+        name: text(30),
+        level: { enum: [...LANGUAGE_LEVELS] },
+      })),
+      currently: list(ABOUT_LIMITS.currently, entry(['kind', 'value'], {
+        kind: { enum: [...CURRENTLY_KINDS] },
+        value: text(80),
+      })),
+      favorites: list(ABOUT_LIMITS.favorites, entry(['kind', 'value'], {
+        kind: { enum: [...FAVORITE_KINDS] },
+        value: text(80),
+      })),
+      places: list(ABOUT_LIMITS.places, entry(['name', 'kind'], {
+        name: text(60),
+        kind: { enum: [...PLACE_KINDS] },
+      })),
+      // https-only is enforced here too, not just in Zod: a link is the one
+      // field other people click, so the database refuses anything else.
+      links: list(ABOUT_LIMITS.links, entry(['label', 'url'], {
+        label: text(30),
+        url: { bsonType: 'string', pattern: '^https://', maxLength: 200 },
+      })),
       isAdmin: { bsonType: 'bool' },
       followerCount: { bsonType: 'int', minimum: 0 },
       followingCount: { bsonType: 'int', minimum: 0 },

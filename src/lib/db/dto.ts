@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb';
 import type {
   AchievementDoc, BoardDoc, CommentDoc, ConversationDoc,
-  MessageDoc, PostDoc, ProfileDoc, ReportDoc, StoryDoc,
+  MessageDoc, PostDoc, ProfileAbout, ProfileDoc, ReportDoc, StoryDoc,
 } from './types';
 
 /**
@@ -23,6 +23,9 @@ export interface PublicProfile {
   themePreset: string;
   accentColor: string | null;
   tags: string[];
+  pronouns: string | null;
+  location: string | null;
+  about: ProfileAbout;
   followerCount: number;
   followingCount: number;
   postCount: number;
@@ -140,6 +143,17 @@ export function toPublicProfile(p: ProfileDoc): PublicProfile {
     themePreset: p.themePreset,
     accentColor: p.accentColor ?? null,
     tags: p.tags,
+    pronouns: p.pronouns ?? null,
+    location: p.location ?? null,
+    about: {
+      hobbies: p.hobbies ?? [],
+      skills: p.skills ?? [],
+      languages: p.languages ?? [],
+      currently: p.currently ?? [],
+      favorites: p.favorites ?? [],
+      places: p.places ?? [],
+      links: p.links ?? [],
+    },
     followerCount: p.followerCount,
     followingCount: p.followingCount,
     postCount: p.postCount,

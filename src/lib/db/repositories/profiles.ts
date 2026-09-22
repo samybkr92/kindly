@@ -4,6 +4,7 @@ import { profiles, posts } from '../collections';
 import { toPublicProfile, toProfileMini, type ProfileMini, type PublicProfile } from '../dto';
 import { AuthzError, assertOwner, isBlockedWith, stripImmutable, visibleAuthorFilter } from '@/lib/auth/guards';
 import type { ProfileDoc, ThemePreset } from '../types';
+import { ABOUT_SECTIONS, type AboutSection } from '@/lib/validation/schemas';
 
 /**
  * Profiles are public — minus blocks. Every read here takes the viewer so the
@@ -145,6 +146,30 @@ export async function updateProfile(
     }
     throw err;
   }
+}
+
+/**
+ * Replaces one About section wholesale. The caller has already validated the
+ * value against that section's schema.
+ *
+ * The allowlist check is not redundant with the action's: the section name
+ * becomes a field path in $set, so this function must refuse anything that is
+ * not a known section even if a future caller forgets to check.
+ */
+export async function updateProfileSection(
+  userId: ObjectId,
+  section: AboutSection,
+  value: unknown[]
+): Promise<void> {
+  if (!ABOUT_SECTIONS.includes(section)) {
+    throw new AuthzError('Unknown profile section.', 400);
+  }
+  const col = await profiles();
+  const res = await col.updateOne(
+    { _id: userId },
+    { $set: { [section]: value, updatedAt: new Date() } }
+  );
+  if (res.matchedCount === 0) throw new AuthzError('Profile not found.', 404);
 }
 
 /** Tag/name search for the explore page. Block-filtered. */

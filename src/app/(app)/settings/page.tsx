@@ -11,7 +11,11 @@ import { TopBar } from '@/components/TopBar';
 export const metadata = { title: 'Settings' };
 export const dynamic = 'force-dynamic';
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: { tab?: string };
+}) {
   const userId = await getSessionUserId();
   if (!userId) redirect('/login');
 
@@ -36,6 +40,7 @@ export default async function SettingsPage() {
           blocked={blocked}
           boards={boards}
           achievements={achievements}
+          initialTab={searchParams.tab}
         />
       </div>
       </main>
