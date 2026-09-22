@@ -29,6 +29,7 @@ export function ExploreClient({
         emptyTitle={tag ? `Nothing tagged ${tag} yet` : 'Nothing here yet'}
         emptyBody="Be the first to post something."
         onOpenReport={setReporting}
+        layout="masonry"
       />
       {reporting && (
         <ReportDialog postId={reporting} subject="this post" onClose={() => setReporting(null)} />

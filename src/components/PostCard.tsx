@@ -6,6 +6,7 @@ import type { PublicPost } from '@/lib/db/dto';
 import { toggleLikeAction, toggleRepostAction, deletePostAction } from '@/app/actions/posts';
 import { Avatar, Card } from './ui/primitives';
 import { SpotifyEmbed } from './SpotifyEmbed';
+import { MediaCarousel } from './MediaCarousel';
 import { CommentIcon, HeartIcon, MoreIcon, RepostIcon } from './ui/icons';
 
 function timeAgo(iso: string): string {
@@ -28,10 +29,13 @@ export function PostCard({
   post,
   viewerId,
   onOpenReport,
+  linkMedia = true,
 }: {
   post: PublicPost;
   viewerId: string | null;
   onOpenReport?: (postId: string) => void;
+  /** Off on the post page itself, where tapping the photo has nowhere to go. */
+  linkMedia?: boolean;
 }) {
   const [liked, setLiked] = useState(post.viewerHasLiked);
   const [likeCount, setLikeCount] = useState(post.likeCount);
@@ -113,7 +117,7 @@ export function PostCard({
           </button>
 
           {menuOpen && (
-            <div className="k-card absolute right-0 top-full z-20 mt-1 w-40 overflow-hidden bg-surface">
+            <div className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl bg-surface shadow-float">
               {isMine ? (
                 <button
                   type="button"
@@ -145,20 +149,11 @@ export function PostCard({
         </div>
       </div>
 
-      <Link href={`/p/${post.id}`} className="k-media block overflow-hidden">
-        {post.mediaType === 'video' ? (
-          <video
-            src={post.mediaUrl}
-            className="max-h-[70vh] w-full object-cover"
-            controls
-            playsInline
-            preload="metadata"
-          />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={post.mediaUrl} alt={post.caption ?? ''} className="max-h-[70vh] w-full object-cover" loading="lazy" />
-        )}
-      </Link>
+      <MediaCarousel
+        media={post.media}
+        alt={post.caption ?? ''}
+        href={linkMedia ? `/p/${post.id}` : undefined}
+      />
 
       <div className="flex flex-col gap-2.5 px-4 py-3">
         {/* Counts are always shown: likes and reposts are public in kindly,
@@ -171,7 +166,7 @@ export function PostCard({
             aria-label={liked ? `Unlike, ${likeCount} likes` : `Like, ${likeCount} likes`}
             className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-2.5 text-[13px]
                         transition-colors hover:bg-ink/5
-                        ${liked ? 'text-accent' : 'text-muted hover:text-ink'}`}
+                        ${liked ? 'text-like' : 'text-muted hover:text-ink'}`}
           >
             <HeartIcon size={19} filled={liked} className={liked ? "k-pop" : undefined} />
             <span className="tabular-nums">{likeCount}</span>

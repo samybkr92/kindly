@@ -8,7 +8,7 @@ import {
 import {
   AuthzError, assertNotBlockedWith, assertOwner, blockedIdsFor, visibleAuthorFilter,
 } from '@/lib/auth/guards';
-import type { PostDoc, ProfileDoc } from '../types';
+import type { MediaItem, PostDoc, ProfileDoc } from '../types';
 
 /**
  * Posts, likes, reposts and comments.
@@ -216,19 +216,21 @@ export async function createPost(
   authorId: ObjectId,
   input: {
     caption?: string;
-    mediaUrl: string;
-    mediaType: 'image' | 'video';
+    media: MediaItem[];
     songUrl?: string | null;
     tags: string[];
   }
 ): Promise<string> {
+  if (input.media.length === 0) throw new AuthzError('A post needs a photo or video.', 400);
   const [col, pCol] = await Promise.all([posts(), profiles()]);
+  const [cover] = input.media;
   const doc: PostDoc = {
     _id: new ObjectId(),
     authorId,
     ...(input.caption ? { caption: input.caption } : {}),
-    mediaUrl: input.mediaUrl,
-    mediaType: input.mediaType,
+    mediaUrl: cover.url,
+    mediaType: cover.type,
+    media: input.media,
     ...(input.songUrl ? { songUrl: input.songUrl } : {}),
     tags: input.tags,
     likeCount: 0,
@@ -242,7 +244,8 @@ export async function createPost(
   return doc._id.toHexString();
 }
 
-export async function deletePost(postId: ObjectId, viewerId: ObjectId): Promise<void> {
+/** Deletes a post and its edges. Returns the media URLs it used, for cleanup. */
+export async function deletePost(postId: ObjectId, viewerId: ObjectId): Promise<string[]> {
   const [col, pCol, lCol, rCol, cCol] = await Promise.all([
     posts(), profiles(), likes(), reposts(), comments(),
   ]);
@@ -258,6 +261,7 @@ export async function deletePost(postId: ObjectId, viewerId: ObjectId): Promise<
     rCol.deleteMany({ postId }),
     cCol.deleteMany({ postId }),
   ]);
+  return doc.media?.length ? doc.media.map((m) => m.url) : [doc.mediaUrl];
 }
 
 export async function toggleLike(

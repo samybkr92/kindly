@@ -16,7 +16,8 @@ export const LIMITS = {
   message: { max: 60,  windowMs: 60 * 1000 },
   post:    { max: 20,  windowMs: 60 * 60 * 1000 },
   comment: { max: 30,  windowMs: 10 * 60 * 1000 },
-  upload:  { max: 40,  windowMs: 60 * 60 * 1000 },
+  // A post carries up to 10 files, so this allows a dozen full carousels.
+  upload:  { max: 120, windowMs: 60 * 60 * 1000 },
   report:  { max: 10,  windowMs: 60 * 60 * 1000 },
 } as const;
 

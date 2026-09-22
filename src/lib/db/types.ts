@@ -9,8 +9,14 @@ import type { ObjectId } from 'mongodb';
  * instead of three aggregations.
  */
 
-export type ThemePreset = 'minimal' | 'warm' | 'dark' | 'pastel' | 'retro';
+export type ThemePreset = 'dark' | 'beige' | 'grey';
 export type MediaType = 'image' | 'video';
+
+/** One photo or video in a post. */
+export interface MediaItem {
+  url: string;
+  type: MediaType;
+}
 export type ReportStatus = 'pending' | 'reviewed' | 'actioned' | 'dismissed';
 
 export type HobbyLevel = 'curious' | 'learning' | 'regular' | 'obsessed';
@@ -81,8 +87,12 @@ export interface PostDoc {
   _id: ObjectId;
   authorId: ObjectId;
   caption?: string;
+  /** The cover — always media[0] when media is present. Kept as its own
+   *  field so grids, boards and older posts need nothing else. */
   mediaUrl: string;
   mediaType: MediaType;
+  /** Every item in order, 1–10. Absent on posts from before carousels. */
+  media?: MediaItem[];
   songUrl?: string;
   tags: string[];
   /** Public by design. */

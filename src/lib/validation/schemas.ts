@@ -39,8 +39,25 @@ export const IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const VIDEO_MIME = ['video/mp4', 'video/webm', 'video/quicktime'] as const;
 
 // Dark first: it is the default, so it is the first thing offered.
-export const THEME_PRESETS = ['dark', 'minimal', 'warm', 'pastel', 'retro'] as const;
+export const THEME_PRESETS = ['dark', 'beige', 'grey'] as const;
 export type ThemePreset = (typeof THEME_PRESETS)[number];
+
+/**
+ * Where each retired preset lands. Used by the bootstrap migration and by
+ * every read, so a profile written before the switch still renders in a real
+ * theme instead of falling through to unstyled defaults.
+ */
+export const LEGACY_THEMES: Record<string, ThemePreset> = {
+  minimal: 'grey',
+  warm: 'beige',
+  pastel: 'beige',
+  retro: 'beige',
+};
+
+export function normalizeTheme(value: string | null | undefined): ThemePreset {
+  if ((THEME_PRESETS as readonly string[]).includes(value ?? '')) return value as ThemePreset;
+  return LEGACY_THEMES[value ?? ''] ?? 'dark';
+}
 
 /**
  * Names that would collide with routes or impersonate the app itself.
@@ -270,10 +287,20 @@ export type AboutSection = keyof typeof aboutSectionSchemas;
  */
 export const ABOUT_SECTIONS = Object.keys(aboutSectionSchemas) as AboutSection[];
 
+export const POST_MEDIA_MAX = 10;
+
+export const postMediaSchema = z
+  .array(z.object({ url: mediaUrlSchema, type: z.enum(['image', 'video']) }))
+  .min(1, 'Add at least one photo or video.')
+  .max(POST_MEDIA_MAX, `Up to ${POST_MEDIA_MAX} photos or videos per post.`)
+  .refine(
+    (items) => new Set(items.map((i) => i.url)).size === items.length,
+    'The same file is in this post twice.'
+  );
+
 export const postCreateSchema = z.object({
   caption: z.string().trim().max(LIMITS.postCaption).optional().or(z.literal('')),
-  mediaUrl: mediaUrlSchema,
-  mediaType: z.enum(['image', 'video']),
+  media: postMediaSchema,
   songUrl: z
     .string()
     .url()

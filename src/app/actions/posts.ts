@@ -11,6 +11,7 @@ import { toObjectId } from '@/lib/db/dto';
 import {
   addComment, createPost, deleteComment, deletePost, toggleLike, toggleRepost,
 } from '@/lib/db/repositories/posts';
+import { deleteMedia, mediaIdFromUrl, resolveOwnMedia } from '@/lib/media/storage';
 import { guarded, ok, fail, type ActionResult } from './_result';
 
 export async function createPostAction(
@@ -22,10 +23,12 @@ export async function createPostAction(
     await consumeRateLimit('post', userId.toHexString());
 
     const tagsRaw = String(formData.get('tags') ?? '');
+    // One mediaUrl/mediaType pair per item, in carousel order.
+    const urls = formData.getAll('mediaUrl').map(String);
+    const types = formData.getAll('mediaType').map(String);
     const parsed = postCreateSchema.safeParse({
       caption: String(formData.get('caption') ?? ''),
-      mediaUrl: String(formData.get('mediaUrl') ?? ''),
-      mediaType: String(formData.get('mediaType') ?? ''),
+      media: urls.map((url, i) => ({ url, type: types[i] ?? '' })),
       songUrl: String(formData.get('songUrl') ?? '') || null,
       tags: tagsRaw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean),
     });
@@ -34,10 +37,17 @@ export async function createPostAction(
       return fail(first.message, String(first.path[0]));
     }
 
+    // Only the author's own post uploads, typed by what the bytes really are.
+    const media = await resolveOwnMedia(
+      parsed.data.media.map((m) => m.url),
+      userId.toHexString(),
+      ['post']
+    );
+    if (!media) return fail('One of those files could not be attached. Try uploading it again.', 'media');
+
     const id = await createPost(userId, {
       ...(parsed.data.caption ? { caption: parsed.data.caption } : {}),
-      mediaUrl: parsed.data.mediaUrl,
-      mediaType: parsed.data.mediaType,
+      media,
       songUrl: parsed.data.songUrl ?? null,
       tags: parsed.data.tags,
     });
@@ -54,7 +64,15 @@ export async function deletePostAction(postId: string): Promise<ActionResult> {
     const id = toObjectId(postId);
     if (!id) return fail('Post not found.');
 
-    await deletePost(id, userId);
+    const mediaUrls = await deletePost(id, userId);
+    // The files go with the post. Failures are swallowed by deleteMedia: an
+    // orphaned file is wasted space, not a reason to report the delete failed.
+    await Promise.all(
+      mediaUrls.map((url) => {
+        const fileId = mediaIdFromUrl(url);
+        return fileId ? deleteMedia(fileId) : undefined;
+      })
+    );
     revalidatePath('/feed');
     return ok();
   });
@@ -139,8 +157,12 @@ export async function createStoryAction(
       });
     if (!parsed.success) return fail('Choose a photo or video first.');
 
+    const [media] =
+      (await resolveOwnMedia([parsed.data.mediaUrl], userId.toHexString(), ['story'])) ?? [];
+    if (!media) return fail('That file could not be attached. Try uploading it again.');
+
     const { createStory } = await import('@/lib/db/repositories/stories');
-    await createStory(userId, parsed.data);
+    await createStory(userId, { mediaUrl: media.url, mediaType: media.type });
 
     revalidatePath('/feed');
     return ok();

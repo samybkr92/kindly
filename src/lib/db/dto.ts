@@ -1,7 +1,8 @@
 import { ObjectId } from 'mongodb';
+import { normalizeTheme } from '../validation/schemas';
 import type {
   AchievementDoc, BoardDoc, CommentDoc, ConversationDoc,
-  MessageDoc, PostDoc, ProfileAbout, ProfileDoc, ReportDoc, StoryDoc,
+  MediaItem, MessageDoc, PostDoc, ProfileAbout, ProfileDoc, ReportDoc, StoryDoc, ThemePreset,
 } from './types';
 
 /**
@@ -20,7 +21,7 @@ export interface PublicProfile {
   bio: string | null;
   avatarUrl: string | null;
   bannerUrl: string | null;
-  themePreset: string;
+  themePreset: ThemePreset;
   accentColor: string | null;
   tags: string[];
   pronouns: string | null;
@@ -43,8 +44,11 @@ export interface PublicPost {
   id: string;
   author: ProfileMini;
   caption: string | null;
+  /** The cover, for grids and tiles. */
   mediaUrl: string;
   mediaType: 'image' | 'video';
+  /** Every item in order — one for single posts, up to ten for carousels. */
+  media: MediaItem[];
   songUrl: string | null;
   tags: string[];
   /** Public by design — Kindly does not hide these. */
@@ -140,7 +144,7 @@ export function toPublicProfile(p: ProfileDoc): PublicProfile {
     bio: p.bio ?? null,
     avatarUrl: p.avatarUrl ?? null,
     bannerUrl: p.bannerUrl ?? null,
-    themePreset: p.themePreset,
+    themePreset: normalizeTheme(p.themePreset),
     accentColor: p.accentColor ?? null,
     tags: p.tags,
     pronouns: p.pronouns ?? null,
@@ -176,6 +180,9 @@ export function toPublicPost(
     caption: post.caption ?? null,
     mediaUrl: post.mediaUrl,
     mediaType: post.mediaType,
+    media: post.media?.length
+      ? post.media.map((m) => ({ url: m.url, type: m.type }))
+      : [{ url: post.mediaUrl, type: post.mediaType }],
     songUrl: post.songUrl ?? null,
     tags: post.tags,
     likeCount: post.likeCount,

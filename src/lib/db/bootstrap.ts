@@ -1,7 +1,8 @@
 import type { Db, IndexSpecification, CreateIndexesOptions } from 'mongodb';
 import { COLLECTIONS } from './names';
 import {
-  ABOUT_LIMITS, CURRENTLY_KINDS, FAVORITE_KINDS, HOBBY_LEVELS, LANGUAGE_LEVELS, PLACE_KINDS,
+  ABOUT_LIMITS, CURRENTLY_KINDS, FAVORITE_KINDS, HOBBY_LEVELS, LANGUAGE_LEVELS, LEGACY_THEMES,
+  PLACE_KINDS, POST_MEDIA_MAX, THEME_PRESETS,
 } from '../validation/schemas';
 
 /**
@@ -116,7 +117,7 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       usernameLower: { bsonType: 'string', pattern: '^[a-z0-9_]{3,24}$' },
       displayName: { bsonType: 'string', minLength: 1, maxLength: 40 },
       bio: { bsonType: 'string', maxLength: 300 },
-      themePreset: { enum: ['minimal', 'warm', 'dark', 'pastel', 'retro'] },
+      themePreset: { enum: [...THEME_PRESETS] },
       accentColor: { bsonType: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
       tags: { bsonType: 'array', maxItems: 12, items: { bsonType: 'string', maxLength: 24 } },
       pronouns: { bsonType: 'string', maxLength: 24 },
@@ -177,6 +178,15 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       caption: { bsonType: 'string', maxLength: 2200 },
       mediaUrl: { bsonType: 'string', minLength: 1 },
       mediaType: { enum: ['image', 'video'] },
+      media: {
+        bsonType: 'array',
+        minItems: 1,
+        maxItems: POST_MEDIA_MAX,
+        items: entry(['url', 'type'], {
+          url: { bsonType: 'string', minLength: 1 },
+          type: { enum: ['image', 'video'] },
+        }),
+      },
       songUrl: { bsonType: 'string' },
       tags: { bsonType: 'array', maxItems: 10, items: { bsonType: 'string', maxLength: 24 } },
       likeCount: { bsonType: 'int', minimum: 0 },
@@ -326,5 +336,15 @@ export async function bootstrap(db: Db, log = console.log): Promise<void> {
       await db.collection(name).createIndex(keys, options);
     }
     log(`    ${''.padEnd(14)} ${(INDEXES[name] ?? []).length} index(es)`);
+  }
+
+  // Retired theme presets → their replacements. Runs after the validator
+  // change: under validationLevel "moderate" a document that already fails
+  // the new schema is not re-checked on update, and the value written is
+  // valid anyway. Idempotent — once nothing matches, it is a no-op.
+  const profiles = db.collection(COLLECTIONS.profiles);
+  for (const [from, to] of Object.entries(LEGACY_THEMES)) {
+    const res = await profiles.updateMany({ themePreset: from }, { $set: { themePreset: to } });
+    if (res.modifiedCount) log(`  ~ themePreset   ${from} → ${to} (${res.modifiedCount})`);
   }
 }

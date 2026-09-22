@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useFormState } from 'react-dom';
 import type { ProfileMini, PublicAchievement, PublicBoard, PublicProfile } from '@/lib/db/dto';
-import { setProfileMediaAction, updateProfileAction } from '@/app/actions/profile';
+import { setProfileMediaAction, setThemeAction, updateProfileAction } from '@/app/actions/profile';
 import {
   createAchievementAction, createBoardAction, deleteAchievementAction,
   deleteBoardAction, unblockUserAction,
@@ -76,14 +76,46 @@ export function SettingsClient({
   );
 }
 
+/** Repaints the app shell (and, through globals.css, <html>) in a mode. */
+function paintShell(preset: ThemePreset) {
+  const shell = document.querySelector<HTMLElement>('[data-app-theme]');
+  if (!shell) return;
+  shell.dataset.theme = preset;
+  shell.dataset.appTheme = preset;
+}
+
 function ProfileTab({ profile }: { profile: PublicProfile }) {
   const [state, formAction] = useFormState(updateProfileAction, null);
-  const [theme, setTheme] = useState<ThemePreset>(profile.themePreset as ThemePreset);
+  const [theme, setTheme] = useState<ThemePreset>(profile.themePreset);
+  const [themeError, setThemeError] = useState<string | null>(null);
   const [bio, setBio] = useState(profile.bio ?? '');
   const [, startTransition] = useTransition();
 
+  // The mode applies on the tap: repaint the shell straight away, then save.
+  // The server re-renders the layout in the new mode; on failure, put the old
+  // one back.
+  function pickTheme(next: ThemePreset) {
+    const previous = theme;
+    setTheme(next);
+    setThemeError(null);
+    paintShell(next);
+    startTransition(async () => {
+      const res = await setThemeAction(next);
+      if (!res.ok) {
+        setTheme(previous);
+        paintShell(previous);
+        setThemeError(res.error);
+      }
+    });
+  }
+
   return (
     <div className="flex flex-col gap-6">
+      <section className="k-card p-4 sm:p-5">
+        <ThemePicker name="_themePicker" value={theme} onChange={pickTheme} />
+        {themeError && <p role="alert" className="mt-2 text-xs text-red-500">{themeError}</p>}
+      </section>
+
       <div className="flex flex-col gap-4">
         <div>
           <p className="text-[13px] font-medium text-muted">Avatar</p>
@@ -173,8 +205,9 @@ function ProfileTab({ profile }: { profile: PublicProfile }) {
           <Input name="tags" defaultValue={profile.tags.join(', ')} />
         </Field>
 
+        {/* The mode is saved by the picker above; it rides along here only so
+            this form's save never resets it. */}
         <input type="hidden" name="themePreset" value={theme} />
-        <ThemePicker value={theme} onChange={setTheme} name="_themePicker" />
 
         {state?.ok && <Banner kind="success">Saved.</Banner>}
         {state && !state.ok && <Banner kind="error">{state.error}</Banner>}

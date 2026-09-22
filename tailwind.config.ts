@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 // Colours, radii and fonts all resolve through CSS variables so that a profile's
-// `theme_preset` can restyle an entire subtree by setting `data-theme` on a wrapper.
+// `themePreset` (dark, beige, grey) can restyle an entire subtree by setting `data-theme` on a wrapper.
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
@@ -14,6 +14,7 @@ const config: Config = {
         muted: 'rgb(var(--k-muted) / <alpha-value>)',
         line: 'rgb(var(--k-line) / <alpha-value>)',
         accent: 'rgb(var(--k-accent) / <alpha-value>)',
+        like: 'rgb(var(--k-like) / <alpha-value>)',
       },
       fontFamily: {
         display: 'var(--k-font-display)',
@@ -24,6 +25,7 @@ const config: Config = {
       },
       boxShadow: {
         card: 'var(--k-shadow-card)',
+        float: 'var(--k-shadow-float)',
       },
     },
   },

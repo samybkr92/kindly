@@ -133,6 +133,41 @@ export async function deleteMedia(fileId: ObjectId): Promise<void> {
   }
 }
 
+/**
+ * Resolves attached media URLs against what was actually uploaded.
+ *
+ * A post or story may only attach files its author uploaded, for that purpose
+ * — otherwise anyone could publish someone else's upload (including a private
+ * message attachment) by pasting its URL. The returned types come from the
+ * sniffed bytes stored with the file, never from the client's claim.
+ *
+ * Returns null if any URL is foreign, missing, or of the wrong kind.
+ */
+export async function resolveOwnMedia(
+  urls: string[],
+  ownerId: string,
+  kinds: MediaKind[]
+): Promise<{ url: string; type: 'image' | 'video' }[] | null> {
+  const ids = urls.map(mediaIdFromUrl);
+  if (ids.some((id) => !id)) return null;
+
+  const gfs = await bucket();
+  const files = await gfs.find({ _id: { $in: ids as ObjectId[] } }).toArray();
+  const byId = new Map(files.map((f) => [f._id.toHexString(), f]));
+
+  const out: { url: string; type: 'image' | 'video' }[] = [];
+  for (const [i, id] of ids.entries()) {
+    const file = byId.get(id!.toHexString());
+    const meta = file?.metadata as MediaMetadata | undefined;
+    if (!file || !meta || meta.ownerId !== ownerId || !kinds.includes(meta.kind)) return null;
+    out.push({
+      url: urls[i],
+      type: String(file.contentType ?? '').startsWith('video/') ? 'video' : 'image',
+    });
+  }
+  return out;
+}
+
 /** Extracts an id from a /api/media/<id> url, for deletes. */
 export function mediaIdFromUrl(url: string): ObjectId | null {
   const m = /^\/api\/media\/([0-9a-fA-F]{24})$/.exec(url);

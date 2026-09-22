@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PostTile } from '@/components/PostTiles';
 import { notFound } from 'next/navigation';
 import { getSessionUserId } from '@/lib/auth/session';
 import { getBoard, getBoardPosts } from '@/lib/db/repositories/boards';
@@ -50,32 +51,8 @@ export default async function BoardPage({ params }: { params: { boardId: string 
           {posts.length === 0 ? (
             <Empty title="Nothing saved here yet" />
           ) : (
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {posts.map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/p/${p.id}`}
-                  className="block aspect-square overflow-hidden rounded-lg bg-ink/5"
-                >
-                  {p.mediaType === 'video' ? (
-                    <video
-                      src={p.mediaUrl}
-                      className="h-full w-full object-cover"
-                      muted
-                      playsInline
-                      preload="metadata"
-                    />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={p.mediaUrl}
-                      alt={p.caption ?? ''}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  )}
-                </Link>
-              ))}
+            <div className="grid grid-cols-3 gap-1">
+              {posts.map((p) => <PostTile key={p.id} post={p} />)}
             </div>
           )}
         </div>

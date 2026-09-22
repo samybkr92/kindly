@@ -1,56 +1,94 @@
 'use client';
 
 import { THEME_PRESETS, type ThemePreset } from '@/lib/validation/schemas';
+import { CheckIcon } from './ui/icons';
 
-const DESCRIPTIONS: Record<ThemePreset, string> = {
-  minimal: 'Hairline borders, no shadow, system sans. Gets out of the way.',
-  warm:    'Cream ground, serif headings, soft shadow. Like paper.',
-  dark:    'Warm near-black. Lets your photographs carry the colour.',
-  pastel:  'Lilac, rounded type, pillowy cards. Gentle.',
-  retro:   'Ecru, monospace headings, hard offset border. Zine-ish.',
+const COPY: Record<ThemePreset, { name: string; line: string }> = {
+  dark: { name: 'Dark', line: 'Warm near-black. Photos carry the colour.' },
+  beige: { name: 'Beige', line: 'Paper and terracotta. Soft on the eyes.' },
+  grey: { name: 'Grey', line: 'Cool daylight grey. Clean and quiet.' },
 };
 
 /**
- * Preset picker. Each swatch renders in its own theme rather than describing
- * it, because a preset changes font pairing and card treatment as well as
- * colour — you have to see it to choose it.
+ * Mode picker. Each option is a miniature of the app drawn in its own mode —
+ * a card, an avatar, a photo block — so the choice is made by looking, not by
+ * reading a description.
  */
 export function ThemePicker({
   name = 'themePreset',
   value,
   onChange,
+  disabled,
 }: {
   name?: string;
   value: ThemePreset;
   onChange?: (v: ThemePreset) => void;
+  disabled?: boolean;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="text-[13px] font-medium text-muted">Theme</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {THEME_PRESETS.map((preset) => (
-          <label
-            key={preset}
-            data-theme={preset}
-            className={`k-card cursor-pointer bg-surface p-3 text-ink transition-all ${
-              value === preset ? 'ring-2 ring-accent ring-offset-2' : 'opacity-80 hover:opacity-100'
-            }`}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={preset}
-              checked={value === preset}
-              onChange={() => onChange?.(preset)}
-              className="sr-only"
-            />
-            <span className="block font-display text-sm capitalize">{preset}</span>
-            <span className="mt-0.5 block font-body text-[11px] leading-snug text-muted">
-              {DESCRIPTIONS[preset]}
-            </span>
-          </label>
-        ))}
+    <fieldset disabled={disabled}>
+      <legend className="mb-2.5 text-[13px] font-medium text-muted">Mode</legend>
+      <div className="grid grid-cols-3 gap-2.5">
+        {THEME_PRESETS.map((preset) => {
+          const selected = value === preset;
+          return (
+            <label
+              key={preset}
+              className={`relative cursor-pointer rounded-2xl p-1.5 transition-[box-shadow,transform]
+                          active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent
+                          ${selected ? 'ring-2 ring-accent' : 'ring-1 ring-line hover:ring-muted/60'}`}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={preset}
+                checked={selected}
+                onChange={() => onChange?.(preset)}
+                className="sr-only"
+              />
+
+              <Miniature preset={preset} />
+
+              <span className="flex items-center justify-between gap-1 px-1 pb-0.5 pt-2">
+                <span className="text-[13px] font-semibold text-ink">{COPY[preset].name}</span>
+                <span
+                  aria-hidden
+                  className={`flex h-[18px] w-[18px] items-center justify-center rounded-full transition-colors ${
+                    selected ? 'bg-accent text-white' : 'border border-line'
+                  }`}
+                >
+                  {selected && <CheckIcon size={11} />}
+                </span>
+              </span>
+              <span className="hidden px-1 pb-1 text-[11px] leading-snug text-muted sm:block">
+                {COPY[preset].line}
+              </span>
+            </label>
+          );
+        })}
       </div>
     </fieldset>
+  );
+}
+
+function Miniature({ preset }: { preset: ThemePreset }) {
+  return (
+    <span
+      data-theme={preset}
+      aria-hidden
+      className="block overflow-hidden rounded-xl border border-line bg-bg p-2"
+    >
+      <span className="block overflow-hidden rounded-lg border border-line bg-surface">
+        <span className="flex items-center gap-1.5 p-1.5">
+          <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-accent" />
+          <span className="h-1.5 w-8 rounded-full bg-ink/80" />
+        </span>
+        <span className="block h-9 bg-raised" />
+        <span className="flex items-center gap-1 p-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-like" />
+          <span className="h-1 w-10 rounded-full bg-muted/50" />
+        </span>
+      </span>
+    </span>
   );
 }

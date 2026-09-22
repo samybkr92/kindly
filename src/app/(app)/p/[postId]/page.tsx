@@ -30,7 +30,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-5">
-      <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} />
+      <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} linkMedia={false} />
 
       <div className="mt-6">
         <CommentSection postId={post.id} initial={comments} signedIn={Boolean(viewerId)} />

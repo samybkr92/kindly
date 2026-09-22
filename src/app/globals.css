@@ -3,23 +3,30 @@
 @tailwind utilities;
 
 /* ===========================================================================
-   kindly — theme system
+   kindly — three modes: dark, beige, grey
 
-   Dark is the default and the one that got the most attention: the app exists
-   for looking at other people's photographs and work, and a near-black ground
-   lets the media carry the colour instead of competing with bright chrome.
+   Dark is the default: the app exists for looking at other people's
+   photographs, and a near-black ground lets the media carry the colour. The
+   black is warm (a trace of red and yellow) — pure black next to a warm
+   photograph reads as a hole.
 
-   The black is warm (a trace of red and yellow), not a pure #000. Pure black
-   next to a warm photograph reads as a hole; a warm black reads as a room.
+   Beige is paper: a warm ground, cream cards, terracotta accent.
+   Grey is neutral daylight: cool grey ground, near-white cards, slate accent.
 
-   Every preset sets background, surface, ink, line, radius, shadow AND a font
-   pairing, so switching preset changes the character of a profile rather than
-   just its accent. Set `data-theme` on any wrapper to restyle that subtree —
-   which is how one person's profile renders in their theme inside your feed.
+   Muted text and the accent clear 4.5:1 against both ground and card in every
+   mode. `--k-like` is split from the accent so a liked heart stays warm even
+   where the accent is cool.
+
+   A mode applies to any subtree that sets `data-theme` — which is how a
+   profile renders in its owner's mode inside your app. The `html:has(...)`
+   selectors lift the viewer's own mode (marked `data-app-theme` on the app
+   shell) to the document, so overscroll, scrollbars and form controls match
+   instead of flashing the default dark.
    =========================================================================== */
 
 :root,
-[data-theme='dark'] {
+[data-theme='dark'],
+html:has([data-app-theme='dark']) {
   --k-bg: 13 12 12;
   --k-surface: 23 21 21;
   --k-raised: 32 30 29;
@@ -27,98 +34,59 @@
   --k-muted: 143 137 131;
   --k-line: 42 39 38;
   --k-accent: 233 128 92;
-
-  /* Editorial serif headings on near-black; grotesque for everything read at
-     length. The fallbacks matter — they are what renders for the ~100ms before
-     the webfont lands. */
-  --k-font-display: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
-  --k-font-body: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
-
-  --k-radius-card: 14px;
-  --k-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset;
-  --k-card-border: 1px solid rgb(var(--k-line));
-}
-
-[data-theme='minimal'] {
-  --k-bg: 255 255 255;
-  --k-surface: 255 255 255;
-  --k-raised: 250 250 250;
-  --k-ink: 24 24 24;
-  --k-muted: 118 118 118;
-  --k-line: 231 231 231;
-  --k-accent: 24 24 24;
+  --k-like: 240 110 110;
 
   --k-font-display: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
-  --k-font-body: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
-
-  --k-radius-card: 4px;
-  --k-shadow-card: none;
-  --k-card-border: 1px solid rgb(var(--k-line));
-}
-
-[data-theme='warm'] {
-  --k-bg: 253 248 241;
-  --k-surface: 255 253 250;
-  --k-raised: 250 243 234;
-  --k-ink: 40 33 30;
-  --k-muted: 136 120 110;
-  --k-line: 233 220 208;
-  --k-accent: 205 96 66;
-
-  --k-font-display: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --k-font-body: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
 
   --k-radius-card: 16px;
-  --k-shadow-card: 0 2px 16px -4px rgb(120 80 60 / 0.14);
+  --k-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset;
+  --k-shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(var(--k-line));
   --k-card-border: 1px solid rgb(var(--k-line));
+  color-scheme: dark;
 }
 
-[data-theme='pastel'] {
-  --k-bg: 247 245 252;
-  --k-surface: 255 255 255;
-  --k-raised: 250 248 255;
-  --k-ink: 54 48 70;
-  --k-muted: 138 132 158;
-  --k-line: 231 227 243;
-  --k-accent: 147 120 214;
+[data-theme='beige'],
+html:has([data-app-theme='beige']) {
+  --k-bg: 240 233 222;
+  --k-surface: 250 246 239;
+  --k-raised: 234 225 211;
+  --k-ink: 43 36 31;
+  --k-muted: 112 99 88;
+  --k-line: 222 211 195;
+  --k-accent: 170 82 48;
+  --k-like: 196 64 64;
 
-  --k-font-display: ui-rounded, 'SF Pro Rounded', var(--k-font-sans), system-ui, sans-serif;
-  --k-font-body: ui-rounded, 'SF Pro Rounded', var(--k-font-sans), system-ui, sans-serif;
-
-  --k-radius-card: 24px;
-  --k-shadow-card: 0 6px 24px -8px rgb(120 100 190 / 0.22);
-  --k-card-border: none;
+  --k-radius-card: 16px;
+  --k-shadow-card: 0 1px 2px rgb(70 45 20 / 0.05), 0 6px 20px -10px rgb(70 45 20 / 0.14);
+  --k-shadow-float: 0 16px 40px -12px rgb(70 45 20 / 0.28), 0 0 0 1px rgb(var(--k-line));
+  --k-card-border: 1px solid rgb(var(--k-line));
+  color-scheme: light;
 }
 
-[data-theme='retro'] {
-  --k-bg: 240 233 216;
-  --k-surface: 250 246 236;
-  --k-raised: 245 239 226;
-  --k-ink: 34 32 27;
-  --k-muted: 118 110 92;
-  --k-line: 34 32 27;
-  --k-accent: 178 66 42;
+[data-theme='grey'],
+html:has([data-app-theme='grey']) {
+  --k-bg: 229 229 232;
+  --k-surface: 246 246 248;
+  --k-raised: 236 236 239;
+  --k-ink: 24 24 27;
+  --k-muted: 100 100 108;
+  --k-line: 214 214 219;
+  --k-accent: 63 91 169;
+  --k-like: 209 67 91;
 
-  --k-font-display: 'Courier New', ui-monospace, 'SFMono-Regular', monospace;
-  --k-font-body: 'Iowan Old Style', Georgia, serif;
-
-  --k-radius-card: 0px;
-  --k-shadow-card: 4px 4px 0 0 rgb(var(--k-ink));
-  --k-card-border: 2px solid rgb(var(--k-ink));
+  --k-radius-card: 16px;
+  --k-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px -10px rgb(0 0 0 / 0.12);
+  --k-shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(var(--k-line));
+  --k-card-border: 1px solid rgb(var(--k-line));
+  color-scheme: light;
 }
 
 /* --------------------------------------------------------------------------- */
 
 html {
   -webkit-text-size-adjust: 100%;
-  color-scheme: dark;
-}
-
-html[data-theme='minimal'],
-html[data-theme='warm'],
-html[data-theme='pastel'],
-html[data-theme='retro'] {
-  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -142,6 +110,32 @@ body {
 .font-display {
   font-weight: 600;
   letter-spacing: -0.021em;
+}
+
+/* Loading placeholders: a slow sheen across the ground colour, so a skeleton
+   reads as "arriving" rather than "broken". Reduced motion stills it. */
+.k-skeleton {
+  background: linear-gradient(
+      100deg,
+      rgb(var(--k-ink) / 0.05) 30%,
+      rgb(var(--k-ink) / 0.1) 50%,
+      rgb(var(--k-ink) / 0.05) 70%
+    )
+    0 0 / 300% 100%;
+  animation: k-sheen 1.4s ease-in-out infinite;
+}
+
+@keyframes k-sheen {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* Horizontal scrollers that swipe: the bar adds nothing a finger needs. */
+.k-no-scrollbar {
+  scrollbar-width: none;
+}
+.k-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .k-card {

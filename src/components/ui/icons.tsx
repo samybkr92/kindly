@@ -159,3 +159,29 @@ export function SettingsIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export function CheckIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M5 12.6 9.6 17 19 7.4" strokeWidth={2.4} />
+    </Svg>
+  );
+}
+
+export function ImageIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.6" />
+      <circle cx="9" cy="9.8" r="1.7" />
+      <path d="m20.2 15.6-4.6-4.4-9.8 8.2" />
+    </Svg>
+  );
+}
+
+export function PlayIcon({ filled = true, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6Z" fill={filled ? 'currentColor' : 'none'} />
+    </Svg>
+  );
+}

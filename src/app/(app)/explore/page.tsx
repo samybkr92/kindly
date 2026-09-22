@@ -3,6 +3,7 @@ import { getSessionUserId } from '@/lib/auth/session';
 import { getExploreFeed } from '@/lib/db/repositories/posts';
 import { searchProfiles } from '@/lib/db/repositories/profiles';
 import { Avatar, Card } from '@/components/ui/primitives';
+import { SearchIcon } from '@/components/ui/icons';
 import { ExploreClient } from './ExploreClient';
 
 import { TopBar } from '@/components/TopBar';
@@ -32,20 +33,28 @@ export default async function ExplorePage({
   return (
     <>
       <TopBar title="Explore" />
-      <main className="mx-auto w-full max-w-xl px-4 pb-8 pt-4">
-      <h1 className="hidden font-display text-2xl text-ink sm:block">Explore</h1>
+      {/* Wider than the feed: a masonry grid needs room for columns. */}
+      <main className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pt-8">
+      <h1 className="hidden font-display text-[26px] text-ink sm:block">Explore</h1>
 
-      <form action="/explore" className="mt-4 flex gap-2">
+      <form action="/explore" role="search" className="relative mt-4 max-w-xl">
+        <SearchIcon
+          size={18}
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+        />
         <input
           name="q"
+          type="search"
           defaultValue={q}
+          aria-label="Search people"
           placeholder="Find people by name or interest"
-          className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[16px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+          className="w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-4 text-[16px]
+                     text-ink placeholder:text-muted focus:border-accent focus:outline-none"
         />
       </form>
 
       {people.length > 0 && (
-        <Card className="mt-4 divide-y divide-line">
+        <Card className="mt-4 max-w-xl divide-y divide-line">
           {people.map((p) => (
             <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-3 p-3 hover:bg-ink/5">
               <Avatar src={p.avatarUrl} name={p.displayName} size={38} />
@@ -58,11 +67,11 @@ export default async function ExplorePage({
         </Card>
       )}
 
-      <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="k-no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
         <Link
           href="/explore"
-          className={`shrink-0 rounded-full border px-3 py-1.5 text-xs ${
-            !tag ? 'border-accent bg-accent/10 text-ink' : 'border-line text-muted hover:text-ink'
+          className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+            !tag ? 'bg-ink text-bg' : 'bg-ink/[0.06] text-ink hover:bg-ink/10'
           }`}
         >
           Everything
@@ -71,8 +80,8 @@ export default async function ExplorePage({
           <Link
             key={t}
             href={`/explore?tag=${encodeURIComponent(t)}`}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs ${
-              tag === t ? 'border-accent bg-accent/10 text-ink' : 'border-line text-muted hover:text-ink'
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+              tag === t ? 'bg-ink text-bg' : 'bg-ink/[0.06] text-ink hover:bg-ink/10'
             }`}
           >
             {t}
@@ -80,7 +89,7 @@ export default async function ExplorePage({
         ))}
       </div>
 
-      <div className="mt-5">
+      <div className="mt-6">
         <ExploreClient
           initial={page.items}
           initialCursor={page.nextCursor}

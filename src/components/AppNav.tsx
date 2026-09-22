@@ -13,7 +13,7 @@ import {
  * kindly is installed to a home screen far more often than it is opened on a
  * laptop, so the mobile shape is the primary one. Every target clears 48px,
  * and the active item is marked by weight and a dot rather than colour alone,
- * so it survives the dark and retro presets.
+ * so it reads the same in dark, beige and grey.
  */
 const ITEMS = [
   { href: '/feed', label: 'Feed', Icon: HomeIcon },

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { requireUserId } from '@/lib/auth/guards';
 import {
   ABOUT_SECTIONS, aboutSectionSchemas, mediaUrlSchema, profileCreateSchema,
-  profileUpdateSchema, usernameSchema, type AboutSection,
+  profileUpdateSchema, THEME_PRESETS, usernameSchema, type AboutSection,
 } from '@/lib/validation/schemas';
 import {
   createProfile, getOwnProfile, isUsernameAvailable, updateProfile, updateProfileSection,
@@ -94,6 +94,23 @@ export async function setProfileMediaAction(
 
     await updateProfile(userId, { [field]: parsed.data });
     revalidatePath('/settings');
+    return ok();
+  });
+}
+
+/**
+ * Switches the viewer's mode on its own, without the profile form: picking a
+ * mode should take effect on the tap, not after scrolling down to "Save".
+ * Revalidates the root layout so the app shell re-renders in the new mode.
+ */
+export async function setThemeAction(preset: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const parsed = z.enum(THEME_PRESETS).safeParse(preset);
+    if (!parsed.success) return fail('Unknown mode.');
+
+    await updateProfile(userId, { themePreset: parsed.data });
+    revalidatePath('/', 'layout');
     return ok();
   });
 }

@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { createPostAction, createStoryAction } from '@/app/actions/posts';
-import { MediaUploader } from '@/components/MediaUploader';
-import { LIMITS } from '@/lib/validation/schemas';
+import { MultiMediaPicker, type PickedMedia } from '@/components/MultiMediaPicker';
+import { LIMITS, POST_MEDIA_MAX } from '@/lib/validation/schemas';
 import { Banner, Field, Input, SubmitButton, Textarea } from '@/components/ui/primitives';
 
 type Mode = 'post' | 'story';
@@ -13,7 +13,8 @@ type Mode = 'post' | 'story';
 export function ComposeForm() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('post');
-  const [media, setMedia] = useState<{ url: string; mediaType: 'image' | 'video' } | null>(null);
+  const [media, setMedia] = useState<PickedMedia[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [caption, setCaption] = useState('');
 
   const [postState, postAction] = useFormState(createPostAction, null);
@@ -29,18 +30,27 @@ export function ComposeForm() {
     if (storyState?.ok) router.push('/feed');
   }, [storyState, router]);
 
+  const ready = media.length > 0 && !uploading;
+
   return (
     <form action={mode === 'post' ? postAction : storyAction} className="flex flex-col gap-5">
-      <div className="flex gap-2" role="tablist" aria-label="What are you posting?">
+      <div
+        className="inline-flex self-start rounded-full bg-ink/[0.06] p-1"
+        role="tablist"
+        aria-label="What are you posting?"
+      >
         {(['post', 'story'] as const).map((m) => (
           <button
             key={m}
             type="button"
             role="tab"
             aria-selected={mode === m}
-            onClick={() => setMode(m)}
-            className={`rounded-full border px-4 py-1.5 text-sm ${
-              mode === m ? 'border-accent bg-accent/10 text-ink' : 'border-line text-muted hover:text-ink'
+            onClick={() => {
+              setMode(m);
+              setMedia([]);
+            }}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              mode === m ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
             }`}
           >
             {m === 'post' ? 'Post' : 'Story · 24h'}
@@ -48,18 +58,22 @@ export function ComposeForm() {
         ))}
       </div>
 
-      <MediaUploader
+      {/* Keyed by mode so switching starts a fresh picker. */}
+      <MultiMediaPicker
+        key={mode}
         kind={mode}
-        label="Choose a photo or video"
-        onUploaded={(r) => setMedia({ url: r.url, mediaType: r.mediaType })}
+        max={mode === 'post' ? POST_MEDIA_MAX : 1}
+        onChange={setMedia}
+        onBusyChange={setUploading}
       />
 
-      {media && (
-        <>
-          <input type="hidden" name="mediaUrl" value={media.url} />
-          <input type="hidden" name="mediaType" value={media.mediaType} />
-        </>
-      )}
+      {/* One pair per item, in carousel order; the first is the cover. */}
+      {media.map((m) => (
+        <span key={m.url} hidden>
+          <input type="hidden" name="mediaUrl" value={m.url} />
+          <input type="hidden" name="mediaType" value={m.mediaType} />
+        </span>
+      ))}
 
       {mode === 'post' && (
         <>
@@ -86,11 +100,13 @@ export function ComposeForm() {
 
       {state && !state.ok && <Banner kind="error">{state.error}</Banner>}
 
-      <SubmitButton pendingLabel="Posting…" disabled={!media}>
-        {mode === 'post' ? 'Post it' : 'Add to your story'}
+      <SubmitButton pendingLabel={mode === 'post' ? 'Posting…' : 'Sharing…'} disabled={!ready}>
+        {uploading
+          ? 'Uploading…'
+          : mode === 'post'
+            ? media.length > 1 ? `Post ${media.length} items` : 'Post it'
+            : 'Add to your story'}
       </SubmitButton>
-
-      {!media && <p className="-mt-2 text-xs text-muted">Choose a file to continue.</p>}
     </form>
   );
 }

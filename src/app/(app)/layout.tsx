@@ -46,9 +46,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // via order-first.
     // bg-bg is essential, not decoration: this wrapper carries the viewer's
     // own theme, and without painting the ground here the <body> keeps the
-    // root theme's colour and the page renders two-tone.
+    // root theme's colour and the page renders two-tone. data-app-theme marks
+    // this as the viewer's own mode (not a profile shown in its owner's), and
+    // globals.css lifts it to <html> so overscroll and scrollbars match too.
     <div
       data-theme={profile.themePreset}
+      data-app-theme={profile.themePreset}
       className="flex min-h-dvh flex-col bg-bg text-ink sm:flex-row"
     >
       <div className="flex-1 sm:order-last">

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import type { PublicPost } from '@/lib/db/dto';
 import { PostCard } from './PostCard';
+import { PinTile, PostTile } from './PostTiles';
 import { Button, Empty } from './ui/primitives';
 
 /**
@@ -28,7 +29,8 @@ export function PostFeed({
   loadMore: (cursor: string) => Promise<{ items: PublicPost[]; nextCursor: string | null }>;
   emptyTitle?: string;
   emptyBody?: string;
-  layout?: 'list' | 'grid';
+  /** list: full cards (feed). grid: square tiles (profile). masonry: pins (explore). */
+  layout?: 'list' | 'grid' | 'masonry';
   onOpenReport?: (postId: string) => void;
 }) {
   const [items, setItems] = useState(initial);
@@ -40,17 +42,14 @@ export function PostFeed({
   return (
     <div className="flex flex-col gap-5">
       {layout === 'grid' ? (
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-          {items.map((p) => (
-            <a key={p.id} href={`/p/${p.id}`} className="block aspect-square overflow-hidden rounded-lg bg-ink/5">
-              {p.mediaType === 'video' ? (
-                <video src={p.mediaUrl} className="h-full w-full object-cover" muted playsInline preload="metadata" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.mediaUrl} alt={p.caption ?? ''} className="h-full w-full object-cover" loading="lazy" />
-              )}
-            </a>
-          ))}
+        <div className="grid grid-cols-3 gap-1">
+          {items.map((p) => <PostTile key={p.id} post={p} />)}
+        </div>
+      ) : layout === 'masonry' ? (
+        // CSS columns: each pin keeps its own height, Pinterest-style, with
+        // no layout script and no measuring.
+        <div className="columns-2 gap-4 sm:columns-3">
+          {items.map((p) => <PinTile key={p.id} post={p} />)}
         </div>
       ) : (
         items.map((p) => (
