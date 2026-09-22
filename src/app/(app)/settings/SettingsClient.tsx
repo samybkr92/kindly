@@ -77,7 +77,7 @@ function ProfileTab({ profile }: { profile: PublicProfile }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
         <div>
-          <p className="font-display text-xs uppercase tracking-wider text-muted">Avatar</p>
+          <p className="text-[13px] font-medium text-muted">Avatar</p>
           <div className="mt-2">
             <MediaUploader
               kind="avatar"
@@ -91,7 +91,7 @@ function ProfileTab({ profile }: { profile: PublicProfile }) {
         </div>
 
         <div>
-          <p className="font-display text-xs uppercase tracking-wider text-muted">Banner</p>
+          <p className="text-[13px] font-medium text-muted">Banner</p>
           <div className="mt-2">
             <MediaUploader
               kind="banner"

@@ -31,8 +31,8 @@
   /* Editorial serif headings on near-black; grotesque for everything read at
      length. The fallbacks matter — they are what renders for the ~100ms before
      the webfont lands. */
-  --k-font-display: var(--k-font-display-loaded), 'Iowan Old Style', Georgia, serif;
-  --k-font-body: var(--k-font-body-loaded), ui-sans-serif, system-ui, sans-serif;
+  --k-font-display: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
+  --k-font-body: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
 
   --k-radius-card: 14px;
   --k-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset;
@@ -48,8 +48,8 @@
   --k-line: 231 231 231;
   --k-accent: 24 24 24;
 
-  --k-font-display: var(--k-font-body-loaded), ui-sans-serif, system-ui, sans-serif;
-  --k-font-body: var(--k-font-body-loaded), ui-sans-serif, system-ui, sans-serif;
+  --k-font-display: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
+  --k-font-body: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
 
   --k-radius-card: 4px;
   --k-shadow-card: none;
@@ -65,8 +65,8 @@
   --k-line: 233 220 208;
   --k-accent: 205 96 66;
 
-  --k-font-display: var(--k-font-display-loaded), 'Iowan Old Style', Georgia, serif;
-  --k-font-body: var(--k-font-body-loaded), ui-sans-serif, system-ui, sans-serif;
+  --k-font-display: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --k-font-body: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
 
   --k-radius-card: 16px;
   --k-shadow-card: 0 2px 16px -4px rgb(120 80 60 / 0.14);
@@ -82,8 +82,8 @@
   --k-line: 231 227 243;
   --k-accent: 147 120 214;
 
-  --k-font-display: ui-rounded, 'SF Pro Rounded', var(--k-font-body-loaded), system-ui, sans-serif;
-  --k-font-body: ui-rounded, 'SF Pro Rounded', var(--k-font-body-loaded), system-ui, sans-serif;
+  --k-font-display: ui-rounded, 'SF Pro Rounded', var(--k-font-sans), system-ui, sans-serif;
+  --k-font-body: ui-rounded, 'SF Pro Rounded', var(--k-font-sans), system-ui, sans-serif;
 
   --k-radius-card: 24px;
   --k-shadow-card: 0 6px 24px -8px rgb(120 100 190 / 0.22);
@@ -140,7 +140,8 @@ body {
 }
 
 .font-display {
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: -0.021em;
 }
 
 .k-card {

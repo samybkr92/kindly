@@ -41,7 +41,7 @@ export function CommentSection({
 
   return (
     <section aria-label="Comments" className="flex flex-col gap-4">
-      <h2 className="font-display text-sm uppercase tracking-wider text-muted">
+      <h2 className="text-[13px] font-medium text-muted">
         {comments.length === 0
           ? 'No comments yet'
           : `${comments.length} comment${comments.length === 1 ? '' : 's'}`}

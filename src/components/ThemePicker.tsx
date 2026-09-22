@@ -26,7 +26,7 @@ export function ThemePicker({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="font-display text-xs uppercase tracking-wider text-muted">Theme</legend>
+      <legend className="text-[13px] font-medium text-muted">Theme</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {THEME_PRESETS.map((preset) => (
           <label

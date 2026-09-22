@@ -74,7 +74,7 @@ export function Field({
 }: { label: string; error?: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-display text-xs uppercase tracking-wider text-muted">{label}</span>
+      <span className="text-[13px] font-medium text-muted">{label}</span>
       {children}
       {hint && !error && <span className="text-xs text-muted">{hint}</span>}
       {error && <span role="alert" className="text-xs text-red-500">{error}</span>}

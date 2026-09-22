@@ -1,30 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Serif, Inter } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import { PWARegister } from '@/components/PWARegister';
 import './globals.css';
 
 /**
  * Typography.
  *
- * System sans everywhere is the main reason an interface reads as unstyled —
- * it is the browser default, so it carries no intent. An editorial serif for
- * headings against a tight grotesque for text gives the hierarchy something to
- * work with beyond size alone.
+ * One family, used properly. An earlier pass paired a display serif with a
+ * grotesque, but the serif landed on form labels, nav items and usernames —
+ * places where it reads as a mistake rather than a choice. A serif earns its
+ * place on a heading someone actually reads; it has no business on UI chrome.
  *
- * next/font self-hosts both at build time: no runtime request to Google, no
+ * Hierarchy is carried by weight, size and tracking instead of a second face.
+ * next/font self-hosts it at build time: no runtime request to Google, no
  * layout shift, and nothing for a visitor's browser to leak to a third party.
  */
-const display = Instrument_Serif({
+const sans = Inter({
   subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--k-font-display-loaded',
-  display: 'swap',
-});
-
-const body = Inter({
-  subsets: ['latin'],
-  variable: '--k-font-body-loaded',
+  variable: '--k-font-sans',
   display: 'swap',
 });
 
@@ -64,7 +57,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" data-theme="dark" className={sans.variable}>
       <body className="min-h-dvh">
         {children}
         <PWARegister />
