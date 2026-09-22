@@ -3,6 +3,8 @@ import { getSessionUserId } from '@/lib/auth/session';
 import { getOwnProfile } from '@/lib/db/repositories/profiles';
 import { totalUnread } from '@/lib/db/repositories/messages';
 import { AppNav } from '@/components/AppNav';
+import { VerifyBanner } from '@/components/VerifyBanner';
+import { users } from '@/lib/db/collections';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +31,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const unread = await totalUnread(userId);
 
+  // Unverified accounts can use the app; they just get nagged.
+  const userCol = await users();
+  const account = await userCol.findOne(
+    { _id: userId },
+    { projection: { email: 1, emailVerified: 1 } }
+  );
+  const needsVerify = Boolean(account && !account.emailVerified);
+
   return (
     // Content comes FIRST in source order so the mobile bottom bar is actually
     // at the bottom — `sticky bottom-0` on a preceding sibling pins it to the
@@ -41,7 +51,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       data-theme={profile.themePreset}
       className="flex min-h-dvh flex-col bg-bg text-ink sm:flex-row"
     >
-      <div className="flex-1 sm:order-last">{children}</div>
+      <div className="flex-1 sm:order-last">
+        {needsVerify && account && <VerifyBanner email={account.email} />}
+        {children}
+      </div>
       <AppNav username={profile.username} unread={unread} />
     </div>
   );

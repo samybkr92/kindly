@@ -39,10 +39,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!(await verifyPassword(password, user.passwordHash))) return null;
 
-        // Unverified accounts cannot sign in. The signup route re-sends the
-        // link, so this is not a dead end for a legitimate user.
-        if (!user.emailVerified) return null;
-
+        // An unverified account CAN sign in, and is nagged in the UI until it
+        // confirms. Blocking sign-in outright made signup a dead end the
+        // moment no mail provider was configured: the link is generated but
+        // never delivered, so the account becomes permanently unreachable.
+        // A banner is the right amount of pressure; a locked door with no key
+        // is not.
+        //
+        // Nothing sensitive is gated on the address itself, so an unconfirmed
+        // email costs a contact method, not a security boundary.
         return {
           id: user._id.toHexString(),
           email: user.email,
