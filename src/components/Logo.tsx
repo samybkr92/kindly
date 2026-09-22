@@ -4,12 +4,12 @@ type MarkProps = {
 };
 
 /**
- * The kindly mark: a constructed lowercase k.
+ * The kindly mark: a handwritten minuscule k.
  *
- * Three strokes meeting at one junction, round caps. Geometric rather than
- * handwritten, so it stays legible at 22px and reads as a brand rather than a
- * signature. Strokes inherit `currentColor`, so the same mark works as light
- * ink on black and as black ink on a light preset.
+ * Two pen movements, the way the letter is actually written — the ascender
+ * falls from an entry tick, then one unbroken stroke runs in along the arm and
+ * kicks back out into the leg without the pen lifting. Brush weight so it still
+ * reads small on a black ground. Strokes inherit `currentColor`.
  */
 export function KindlyMark({ size = 32, className }: MarkProps) {
   return (
@@ -22,10 +22,14 @@ export function KindlyMark({ size = 32, className }: MarkProps) {
       role="img"
       aria-label="kindly"
     >
-      <g stroke="currentColor" strokeWidth="4.2" strokeLinecap="round">
-        <path d="M17 10V38" />
-        <path d="M33.5 15.5 19 27" />
-        <path d="M23 27.5 33.5 38" />
+      <g
+        stroke="currentColor"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M24.4 7.4C22.3 7.9 21.3 9.2 20.9 11.1C19.6 19.1 18.7 28.4 18.2 38.6" />
+        <path d="M34.2 18.2C29 20.7 23.2 24.7 18.9 28.4C23.1 30.2 28.5 33.8 32.8 38.6" />
       </g>
     </svg>
   );

@@ -176,3 +176,60 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===========================================================================
+   Launch animation (src/app/Splash.tsx)
+
+   The mark is drawn rather than faded in: each path is dashed with its own
+   length, then the offset is animated to zero, so the strokes appear in the
+   order a hand would write them. pathLength is not set, so the dash values are
+   deliberately larger than the real path length — an over-long dash still
+   resolves to a fully drawn stroke, and avoids hard-coding measurements that
+   would break if the glyph is ever redrawn.
+   =========================================================================== */
+
+.k-splash-mark {
+  animation: k-mark-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.k-stroke {
+  stroke-dasharray: 90;
+  stroke-dashoffset: 90;
+  animation: k-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.k-stroke-1 { animation-delay: 220ms; }
+.k-stroke-2 { animation-delay: 700ms; }
+
+.k-splash-word {
+  animation: k-word-in 600ms cubic-bezier(0.22, 1, 0.36, 1) 1350ms both;
+}
+
+@keyframes k-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes k-mark-in {
+  from { opacity: 0; transform: scale(0.88); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes k-word-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* No motion: show the finished mark immediately. The redirect still fires on
+   time, so nobody is held on a screen they cannot see progress on. */
+@media (prefers-reduced-motion: reduce) {
+  .k-splash-mark,
+  .k-splash-word {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .k-stroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

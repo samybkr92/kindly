@@ -43,8 +43,10 @@ export default auth((req) => {
     return NextResponse.redirect(url);
   }
 
-  // Signed-in users have no reason to see the marketing page or the forms.
-  if (signedIn && (pathname === '/' || pathname === '/login' || pathname === '/signup')) {
+  // '/' is the launch screen, not a marketing page, so it is NOT redirected
+  // away for signed-in users — it is what they should see when they open the
+  // installed app. It routes onward itself once the animation finishes.
+  if (signedIn && (pathname === '/login' || pathname === '/signup')) {
     return NextResponse.redirect(new URL('/feed', req.nextUrl));
   }
 
