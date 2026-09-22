@@ -85,6 +85,74 @@ async function main() {
   }
 
   // -------------------------------------------------------------------------
+  // Counter integrity.
+  //
+  // Likes and reposts are public in kindly, so their counts are a visible
+  // product feature, not an optimisation. They are denormalised onto the post,
+  // which means they can silently drift from the underlying rows — a failed
+  // increment, a partial delete, a seed that half-ran. Nothing in the UI would
+  // reveal it, so it gets asserted here.
+  // -------------------------------------------------------------------------
+  if (uri) {
+    const client = new MongoClient(uri);
+    await client.connect();
+    const db = client.db(process.env.MONGODB_DB ?? 'kindly');
+
+    console.log('\n=== 4. Denormalised counters match their rows ===\n');
+
+    let drift = 0;
+
+    const posts = await db.collection(COLLECTIONS.posts).find().toArray();
+    for (const post of posts) {
+      const [likes, reposts, comments] = await Promise.all([
+        db.collection(COLLECTIONS.likes).countDocuments({ postId: post._id }),
+        db.collection(COLLECTIONS.reposts).countDocuments({ postId: post._id }),
+        db.collection(COLLECTIONS.comments).countDocuments({ postId: post._id }),
+      ]);
+
+      const bad: string[] = [];
+      if (post.likeCount !== likes) bad.push(`likeCount ${post.likeCount}!=${likes}`);
+      if (post.repostCount !== reposts) bad.push(`repostCount ${post.repostCount}!=${reposts}`);
+      if (post.commentCount !== comments) bad.push(`commentCount ${post.commentCount}!=${comments}`);
+
+      if (bad.length) {
+        drift++;
+        console.log(`${FAIL} post ${String(post._id).slice(-6)}  ${bad.join(', ')}`);
+      }
+    }
+
+    const profiles = await db.collection(COLLECTIONS.profiles).find().toArray();
+    for (const prof of profiles) {
+      const [followers, following, postCount] = await Promise.all([
+        db.collection(COLLECTIONS.follows).countDocuments({ followingId: prof._id }),
+        db.collection(COLLECTIONS.follows).countDocuments({ followerId: prof._id }),
+        db.collection(COLLECTIONS.posts).countDocuments({ authorId: prof._id }),
+      ]);
+
+      const bad: string[] = [];
+      if (prof.followerCount !== followers) bad.push(`followerCount ${prof.followerCount}!=${followers}`);
+      if (prof.followingCount !== following) bad.push(`followingCount ${prof.followingCount}!=${following}`);
+      if (prof.postCount !== postCount) bad.push(`postCount ${prof.postCount}!=${postCount}`);
+
+      if (bad.length) {
+        drift++;
+        console.log(`${FAIL} @${prof.username}  ${bad.join(', ')}`);
+      }
+    }
+
+    if (drift === 0) {
+      console.log(
+        `${PASS} ${posts.length} posts and ${profiles.length} profiles — every counter matches`
+      );
+    } else {
+      dbFailures += drift;
+      console.log('\n  Repair with: npm run db:repair');
+    }
+
+    await client.close();
+  }
+
+  // -------------------------------------------------------------------------
   // The static half.
   //
   // With no RLS, the guarantee that every content read is block-filtered rests

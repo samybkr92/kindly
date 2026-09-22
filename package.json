@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "db:bootstrap": "tsx scripts/db-bootstrap.ts",
     "db:verify": "tsx scripts/db-verify.ts",
-    "db:seed": "tsx scripts/seed-demo.ts"
+    "db:seed": "tsx scripts/seed-demo.ts",
+    "db:repair": "tsx scripts/db-repair.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.59.0",
