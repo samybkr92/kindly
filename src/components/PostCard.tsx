@@ -89,15 +89,15 @@ export function PostCard({
         </p>
       )}
 
-      <div className="flex items-center gap-2.5 px-4 py-3">
+      <div className="flex items-center gap-2.5 px-4 py-3.5">
         <Link href={`/u/${post.author.username}`}>
           <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={36} />
         </Link>
         <div className="min-w-0 flex-1">
-          <Link href={`/u/${post.author.username}`} className="block truncate font-display text-sm text-ink hover:underline">
+          <Link href={`/u/${post.author.username}`} className="block truncate font-display text-[15px] leading-tight text-ink hover:underline">
             {post.author.displayName}
           </Link>
-          <p className="truncate text-xs text-muted">@{post.author.username} · {timeAgo(post.createdAt)}</p>
+          <p className="truncate text-[12px] text-muted">@{post.author.username} · {timeAgo(post.createdAt)}</p>
         </div>
 
         <div className="relative">
@@ -145,7 +145,7 @@ export function PostCard({
         </div>
       </div>
 
-      <Link href={`/p/${post.id}`} className="block overflow-hidden bg-ink/[0.04]">
+      <Link href={`/p/${post.id}`} className="k-media block overflow-hidden">
         {post.mediaType === 'video' ? (
           <video
             src={post.mediaUrl}
@@ -173,7 +173,7 @@ export function PostCard({
                         transition-colors hover:bg-ink/5
                         ${liked ? 'text-accent' : 'text-muted hover:text-ink'}`}
           >
-            <HeartIcon size={19} filled={liked} />
+            <HeartIcon size={19} filled={liked} className={liked ? "k-pop" : undefined} />
             <span className="tabular-nums">{likeCount}</span>
           </button>
 
@@ -201,7 +201,7 @@ export function PostCard({
           </Link>
         </div>
 
-        {post.caption && <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{post.caption}</p>}
+        {post.caption && <p className="whitespace-pre-wrap text-[14.5px] leading-[1.55] text-ink/90">{post.caption}</p>}
 
         {post.songUrl && <SpotifyEmbed url={post.songUrl} />}
 

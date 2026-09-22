@@ -111,11 +111,22 @@ export function Avatar({
       />
     );
   }
+  // A deterministic hue per person, so an avatarless account still reads as a
+  // distinct individual in a list instead of a row of identical grey discs.
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-ink/10 font-display text-ink"
-      style={{ width: size, height: size, fontSize: size * 0.4 }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-display"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.42,
+        background: `linear-gradient(140deg, hsl(${h} 42% 32%), hsl(${(h + 38) % 360} 38% 20%))`,
+        color: `hsl(${h} 30% 88%)`,
+      }}
     >
       {name.slice(0, 1).toLowerCase()}
     </span>
