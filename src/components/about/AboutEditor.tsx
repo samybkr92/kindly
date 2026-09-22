@@ -40,7 +40,7 @@ export function AboutEditor({ about }: { about: ProfileAbout }) {
           { key: 'value', kind: 'text', label: 'Title', max: 80, placeholder: 'Norwegian Wood' },
         ]}
         blank={{ kind: 'reading', value: '' }}
-        initial={about.currently.map((c) => ({ kind: c.kind, value: c.value }))}
+        initial={about.currently}
         addLabel="Add something"
       />
 
@@ -54,11 +54,7 @@ export function AboutEditor({ about }: { about: ProfileAbout }) {
           { key: 'since', kind: 'year', label: 'Since' },
         ]}
         blank={{ name: '', level: 'learning', since: '' }}
-        initial={about.hobbies.map((h) => ({
-          name: h.name,
-          level: h.level,
-          since: h.since ? String(h.since) : '',
-        }))}
+        initial={about.hobbies}
         addLabel="Add a hobby"
       />
 
@@ -73,7 +69,7 @@ export function AboutEditor({ about }: { about: ProfileAbout }) {
           { key: 'level', kind: 'select', label: 'Level', options: LANGUAGE_LEVELS },
         ]}
         blank={{ name: '', level: 'conversational' }}
-        initial={about.languages.map((l) => ({ name: l.name, level: l.level }))}
+        initial={about.languages}
         addLabel="Add a language"
       />
 
@@ -86,7 +82,7 @@ export function AboutEditor({ about }: { about: ProfileAbout }) {
           { key: 'value', kind: 'text', label: 'Favorite', max: 80, placeholder: 'In the Mood for Love' },
         ]}
         blank={{ kind: 'film', value: '' }}
-        initial={about.favorites.map((f) => ({ kind: f.kind, value: f.value }))}
+        initial={about.favorites}
         addLabel="Add a favorite"
       />
 
@@ -99,7 +95,7 @@ export function AboutEditor({ about }: { about: ProfileAbout }) {
           { key: 'kind', kind: 'select', label: 'Kind', options: PLACE_KINDS },
         ]}
         blank={{ name: '', kind: 'visited' }}
-        initial={about.places.map((p) => ({ name: p.name, kind: p.kind }))}
+        initial={about.places}
         addLabel="Add a place"
       />
 
@@ -112,7 +108,7 @@ export function AboutEditor({ about }: { about: ProfileAbout }) {
           { key: 'url', kind: 'url', label: 'Link', max: 200, placeholder: 'https://' },
         ]}
         blank={{ label: '', url: '' }}
-        initial={about.links.map((l) => ({ label: l.label, url: l.url }))}
+        initial={about.links}
         addLabel="Add a link"
       />
     </div>
@@ -123,17 +119,26 @@ export function AboutEditor({ about }: { about: ProfileAbout }) {
 // Shared plumbing
 // ---------------------------------------------------------------------------
 
-function useSectionSave(section: AboutSection, initialSnapshot: string) {
+/**
+ * `apply` receives what the server actually stored (deduplicated, trimmed),
+ * puts it back on screen and returns its snapshot — so "Saved" always
+ * describes what a reload would show.
+ */
+function useSectionSave(
+  section: AboutSection,
+  initialSnapshot: string,
+  apply: (stored: unknown[]) => string
+) {
   const [saved, setSaved] = useState(initialSnapshot);
   const [status, setStatus] = useState<Status>(null);
   const [pending, startTransition] = useTransition();
 
-  function save(payload: unknown, snapshot: string) {
+  function save(payload: unknown) {
     setStatus(null);
     startTransition(async () => {
       const res = await saveAboutSectionAction(section, payload);
       if (res.ok) {
-        setSaved(snapshot);
+        setSaved(apply(res.data));
         setStatus({ kind: 'ok', message: 'Saved' });
       } else {
         setStatus({ kind: 'error', message: res.error });
@@ -203,7 +208,7 @@ function ListSection({
   hint: string;
   columns: Column[];
   blank: Row;
-  initial: Row[];
+  initial: readonly object[];
   addLabel: string;
 }) {
   // Rows carry a stable key so taking one out of the middle does not shift
@@ -211,10 +216,28 @@ function ListSection({
   const nextKey = useRef(0);
   const keyed = (r: Row) => ({ k: `r${nextKey.current++}`, v: r });
 
-  const [rows, setRows] = useState(() => initial.map(keyed));
+  // Stored entries → editable rows, keyed in column order so snapshots of the
+  // same data always compare equal.
+  const toRow = (entry: object): Row =>
+    Object.fromEntries(
+      columns.map((c) => {
+        const v = (entry as Record<string, unknown>)[c.key];
+        return [c.key, v == null ? '' : String(v)];
+      })
+    );
+
+  const [rows, setRows] = useState(() => initial.map(toRow).map(keyed));
   const values = rows.map((r) => r.v);
   const snapshot = JSON.stringify(values);
-  const { saved, status, pending, save } = useSectionSave(section, JSON.stringify(initial));
+  const { saved, status, pending, save } = useSectionSave(
+    section,
+    JSON.stringify(initial.map(toRow)),
+    (stored) => {
+      const next = (stored as object[]).map(toRow);
+      setRows(next.map(keyed));
+      return JSON.stringify(next);
+    }
+  );
 
   const max = ABOUT_LIMITS[section];
 
@@ -237,7 +260,7 @@ function ListSection({
       dirty={snapshot !== saved}
       pending={pending}
       status={status}
-      onSave={() => save(payload, snapshot)}
+      onSave={() => save(payload)}
     >
       {rows.length === 0 && <p className="text-sm text-muted">Nothing here yet.</p>}
 
@@ -338,15 +361,51 @@ function SkillsSection({ initial }: { initial: string[] }) {
   const [skills, setSkills] = useState(initial);
   const [draft, setDraft] = useState('');
   const snapshot = JSON.stringify(skills);
-  const { saved, status, pending, save } = useSectionSave('skills', JSON.stringify(initial));
+  const { saved, status, pending, save } = useSectionSave(
+    'skills',
+    JSON.stringify(initial),
+    (stored) => {
+      setSkills(stored as string[]);
+      return JSON.stringify(stored);
+    }
+  );
   const max = ABOUT_LIMITS.skills;
 
+  function merge(current: string[], values: string[]): string[] {
+    const next = [...current];
+    for (const raw of values) {
+      const v = raw.trim().slice(0, 40);
+      if (!v || next.length >= max) continue;
+      if (next.some((s) => s.toLowerCase() === v.toLowerCase())) continue;
+      next.push(v);
+    }
+    return next;
+  }
+
+  const add = (values: string[]) => setSkills((current) => merge(current, values));
+
   function commit() {
-    const v = draft.trim().replace(/,+$/, '').slice(0, 40);
+    add(draft.split(','));
     setDraft('');
-    if (!v || skills.length >= max) return;
-    if (skills.some((s) => s.toLowerCase() === v.toLowerCase())) return;
-    setSkills((s) => [...s, v]);
+  }
+
+  // Text still in the box counts: typing a skill and pressing Save should
+  // save it, not leave the button disabled because no chip exists yet.
+  function saveAll() {
+    const next = merge(skills, draft.split(','));
+    setDraft('');
+    setSkills(next);
+    save(next);
+  }
+
+  // Commas are split out of the value itself rather than caught on keydown:
+  // Android keyboards report every key as "Unidentified", and a pasted
+  // "bread, bikes, film" never fires a comma key at all.
+  function change(value: string) {
+    if (!value.includes(',')) return setDraft(value);
+    const parts = value.split(',');
+    setDraft(parts.pop() ?? '');
+    add(parts);
   }
 
   return (
@@ -355,10 +414,10 @@ function SkillsSection({ initial }: { initial: string[] }) {
       hint="Things you can actually do — bake, fix a bike, shoot on film."
       count={skills.length}
       max={max}
-      dirty={snapshot !== saved}
+      dirty={snapshot !== saved || draft.trim() !== ''}
       pending={pending}
       status={status}
-      onSave={() => save(skills, snapshot)}
+      onSave={saveAll}
     >
       {skills.length > 0 && (
         <ul className="flex flex-wrap gap-2">
@@ -384,21 +443,30 @@ function SkillsSection({ initial }: { initial: string[] }) {
       )}
 
       {skills.length < max && (
-        <Input
-          className={skills.length ? 'mt-3' : ''}
-          aria-label="Add a skill"
-          placeholder="Type a skill, press Enter"
-          maxLength={40}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ',') {
-              e.preventDefault();
-              commit();
-            }
+        // A form so Enter — and the Go/Done key on a phone keyboard — adds the
+        // chip through implicit submission, which keydown handlers miss on
+        // mobile. It never reaches the server; Save above does that.
+        <form
+          className={`flex gap-2 ${skills.length ? 'mt-3' : ''}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            commit();
           }}
-          onBlur={commit}
-        />
+        >
+          <Input
+            aria-label="Add a skill"
+            placeholder="Type a skill, press Enter"
+            enterKeyHint="done"
+            value={draft}
+            onChange={(e) => change(e.target.value)}
+            onBlur={commit}
+          />
+          {draft.trim() && (
+            <Button type="submit" variant="ghost" size="sm" className="min-h-[44px] shrink-0">
+              Add
+            </Button>
+          )}
+        </form>
       )}
     </SectionShell>
   );

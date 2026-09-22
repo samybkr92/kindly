@@ -118,7 +118,7 @@ export async function checkUsernameAction(raw: string): Promise<{ available: boo
 export async function saveAboutSectionAction(
   section: string,
   value: unknown
-): Promise<ActionResult> {
+): Promise<ActionResult<unknown[]>> {
   return guarded(async () => {
     const userId = await requireUserId();
 
@@ -134,10 +134,14 @@ export async function saveAboutSectionAction(
       return fail(`${issue?.message ?? 'Check that section and try again.'}${row}`);
     }
 
-    await updateProfileSection(userId, key, parsed.data as unknown[]);
+    const stored = parsed.data as unknown[];
+    await updateProfileSection(userId, key, stored);
 
     revalidatePath('/settings');
     revalidatePath('/u/[username]', 'page');
-    return ok();
+    // Handed back so the editor redraws from what was stored — duplicates
+    // merged, whitespace trimmed — instead of showing rows that a reload
+    // would quietly drop.
+    return ok(stored);
   });
 }
