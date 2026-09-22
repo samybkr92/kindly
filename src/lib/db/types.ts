@@ -1,0 +1,208 @@
+import type { ObjectId } from 'mongodb';
+
+/**
+ * Document shapes for every Kindly collection.
+ *
+ * Counts are denormalised onto the parent document. In Kindly likes and reposts
+ * are public, so a count is a value the app reads constantly and nobody is
+ * allowed to hide — storing it inline turns "render a post" into one read
+ * instead of three aggregations.
+ */
+
+export type ThemePreset = 'minimal' | 'warm' | 'dark' | 'pastel' | 'retro';
+export type MediaType = 'image' | 'video';
+export type ReportStatus = 'pending' | 'reviewed' | 'actioned' | 'dismissed';
+
+/** profiles._id is the Auth.js users._id — one identity, one profile. */
+export interface ProfileDoc {
+  _id: ObjectId;
+  username: string;
+  usernameLower: string;
+  displayName: string;
+  bio?: string;
+  avatarUrl?: string;
+  bannerUrl?: string;
+  themePreset: ThemePreset;
+  accentColor?: string;
+  tags: string[];
+  isAdmin: boolean;
+  followerCount: number;
+  followingCount: number;
+  postCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface AchievementDoc {
+  _id: ObjectId;
+  authorId: ObjectId;
+  title: string;
+  description?: string;
+  date?: Date;
+  icon?: string;
+  createdAt: Date;
+}
+
+export interface PostDoc {
+  _id: ObjectId;
+  authorId: ObjectId;
+  caption?: string;
+  mediaUrl: string;
+  mediaType: MediaType;
+  songUrl?: string;
+  tags: string[];
+  /** Public by design. */
+  likeCount: number;
+  repostCount: number;
+  commentCount: number;
+  createdAt: Date;
+}
+
+export interface StoryDoc {
+  _id: ObjectId;
+  authorId: ObjectId;
+  mediaUrl: string;
+  mediaType: MediaType;
+  createdAt: Date;
+  /** A TTL index on this field makes Mongo delete the row itself. */
+  expiresAt: Date;
+}
+
+export interface BoardDoc {
+  _id: ObjectId;
+  ownerId: ObjectId;
+  title: string;
+  coverUrl?: string;
+  postCount: number;
+  createdAt: Date;
+}
+
+export interface BoardPostDoc {
+  _id: ObjectId;
+  boardId: ObjectId;
+  postId: ObjectId;
+  ownerId: ObjectId;
+  addedAt: Date;
+}
+
+export interface FollowDoc {
+  _id: ObjectId;
+  followerId: ObjectId;
+  followingId: ObjectId;
+  createdAt: Date;
+}
+
+export interface LikeDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  postId: ObjectId;
+  createdAt: Date;
+}
+
+export interface RepostDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  postId: ObjectId;
+  /** Optional quote text when someone adds their own words. */
+  caption?: string;
+  createdAt: Date;
+}
+
+export interface CommentDoc {
+  _id: ObjectId;
+  postId: ObjectId;
+  authorId: ObjectId;
+  /** Denormalised so comment moderation needs no lookup on the post. */
+  postAuthorId: ObjectId;
+  content: string;
+  createdAt: Date;
+}
+
+/**
+ * Participants are embedded rather than kept in a join collection. That is what
+ * makes the DM authorisation check a single indexed predicate —
+ * `{ _id: convId, participantIds: viewerId }` — instead of a lookup, which
+ * matters because it is the check that protects every message in the app.
+ */
+export interface ConversationDoc {
+  _id: ObjectId;
+  participantIds: ObjectId[];
+  /** Sorted ids joined with ':'. Unique, so a 1:1 thread cannot be duplicated. */
+  participantKey: string;
+  lastMessageAt: Date;
+  createdAt: Date;
+}
+
+export interface MessageDoc {
+  _id: ObjectId;
+  conversationId: ObjectId;
+  senderId: ObjectId;
+  content?: string;
+  mediaUrl?: string;
+  createdAt: Date;
+  readAt?: Date;
+}
+
+export interface ReportDoc {
+  _id: ObjectId;
+  reporterId: ObjectId;
+  reportedUserId?: ObjectId;
+  reportedPostId?: ObjectId;
+  reason: string;
+  status: ReportStatus;
+  createdAt: Date;
+  reviewedAt?: Date;
+  reviewedBy?: ObjectId;
+}
+
+export interface BlockDoc {
+  _id: ObjectId;
+  blockerId: ObjectId;
+  blockedId: ObjectId;
+  createdAt: Date;
+}
+
+/**
+ * ===========================================================================
+ * Auth and infrastructure
+ *
+ * Kindly stores its own credentials rather than using an Auth.js database
+ * adapter: the Credentials provider requires JWT sessions, so the adapter's
+ * session/account collections would sit unused and invite confusion.
+ * ===========================================================================
+ */
+
+export interface UserDoc {
+  _id: ObjectId;
+  email: string;
+  emailLower: string;
+  passwordHash: string;
+  /** Null until the verification link is followed. */
+  emailVerified: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type EmailTokenType = 'verify' | 'reset';
+
+export interface EmailTokenDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  /** SHA-256 of the token. The raw value only ever exists in the email. */
+  tokenHash: string;
+  type: EmailTokenType;
+  expiresAt: Date;
+  createdAt: Date;
+}
+
+/**
+ * Sliding-window rate limiting. Kept in Mongo rather than memory because
+ * serverless instances are not shared, so an in-process counter would reset
+ * on every cold start and enforce nothing.
+ */
+export interface RateLimitDoc {
+  _id: string;
+  count: number;
+  windowStart: Date;
+  expiresAt: Date;
+}

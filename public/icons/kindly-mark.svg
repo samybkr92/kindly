@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="kindly">
+  <!--
+    The kindly mark: a constructed lowercase k.
+    Three strokes, one junction, round caps. Geometric rather than handwritten
+    so it stays legible at 22px and reads as a brand rather than a signature.
+    Inherits currentColor, so it works on every theme preset.
+  -->
+  <g stroke="currentColor" stroke-width="4.2" stroke-linecap="round">
+    <path d="M17 10V38"/>
+    <path d="M33.5 15.5 19 27"/>
+    <path d="M23 27.5 33.5 38"/>
+  </g>
+</svg>

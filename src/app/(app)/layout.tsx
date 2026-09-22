@@ -1,0 +1,48 @@
+import { redirect } from 'next/navigation';
+import { getSessionUserId } from '@/lib/auth/session';
+import { getOwnProfile } from '@/lib/db/repositories/profiles';
+import { totalUnread } from '@/lib/db/repositories/messages';
+import { AppNav } from '@/components/AppNav';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Shell for every signed-in route.
+ *
+ * Re-checks the session server-side rather than trusting middleware: middleware
+ * only reads a JWT and is a convenience redirect, not the security boundary.
+ * Anyone signed in without a profile is pushed through onboarding first.
+ */
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const userId = await getSessionUserId();
+
+  // Signed-out visitors still reach the public routes in this group — explore,
+  // profiles, boards, single posts. They get the bare page with no nav rather
+  // than a redirect, because those pages are meant to be linkable to anyone.
+  // Middleware gates the private routes; each page re-checks for itself.
+  if (!userId) {
+    return <div className="min-h-dvh">{children}</div>;
+  }
+
+  const profile = await getOwnProfile(userId);
+  if (!profile) redirect('/onboarding');
+
+  const unread = await totalUnread(userId);
+
+  return (
+    // Content comes FIRST in source order so the mobile bottom bar is actually
+    // at the bottom — `sticky bottom-0` on a preceding sibling pins it to the
+    // top of a short page instead. On sm+ the nav becomes the left rail again
+    // via order-first.
+    // bg-bg is essential, not decoration: this wrapper carries the viewer's
+    // own theme, and without painting the ground here the <body> keeps the
+    // root theme's colour and the page renders two-tone.
+    <div
+      data-theme={profile.themePreset}
+      className="flex min-h-dvh flex-col bg-bg text-ink sm:flex-row"
+    >
+      <div className="flex-1 sm:order-last">{children}</div>
+      <AppNav username={profile.username} unread={unread} />
+    </div>
+  );
+}

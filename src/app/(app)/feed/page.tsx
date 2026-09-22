@@ -1,0 +1,47 @@
+import { redirect } from 'next/navigation';
+import { getSessionUserId } from '@/lib/auth/session';
+import { followingIds } from '@/lib/db/repositories/social';
+import { getFeed } from '@/lib/db/repositories/posts';
+import { getStoryRings } from '@/lib/db/repositories/stories';
+import { StoryRail } from '@/components/StoryRail';
+import { TopBar } from '@/components/TopBar';
+import { FeedClient } from './FeedClient';
+
+export const metadata = { title: 'Feed' };
+export const dynamic = 'force-dynamic';
+
+/**
+ * The home feed: strictly chronological, from people you follow, capped at one
+ * page until you ask for more. No ranking, no autoplay, no endless refill.
+ */
+export default async function FeedPage() {
+  const userId = await getSessionUserId();
+  if (!userId) redirect('/login');
+
+  const authorIds = await followingIds(userId);
+  const [page, rings] = await Promise.all([
+    getFeed(userId, authorIds),
+    getStoryRings(userId, authorIds),
+  ]);
+
+  return (
+    <>
+      <TopBar />
+      <main className="mx-auto w-full max-w-xl px-4 pb-8 pt-4">
+        <h1 className="sr-only">Your feed</h1>
+
+        {rings.length > 0 && (
+          <div className="mb-5 border-b border-line pb-4">
+            <StoryRail rings={rings} viewerId={userId.toHexString()} />
+          </div>
+        )}
+
+        <FeedClient
+          initial={page.items}
+          initialCursor={page.nextCursor}
+          viewerId={userId.toHexString()}
+        />
+      </main>
+    </>
+  );
+}

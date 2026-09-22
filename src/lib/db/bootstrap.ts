@@ -1,0 +1,288 @@
+import type { Db, IndexSpecification, CreateIndexesOptions } from 'mongodb';
+import { COLLECTIONS } from './names';
+
+/**
+ * Collection setup: indexes and JSON Schema validators.
+ *
+ * The validators are this design's CHECK constraints. They matter more here
+ * than they did in Postgres: with no RLS, the database's only remaining
+ * opinion about correctness is the validator, so every length and enum limit
+ * that Zod enforces is repeated here where it cannot be bypassed by a bug in
+ * a server action.
+ *
+ * Idempotent — safe to re-run on every deploy.
+ */
+
+type IndexDef = { keys: IndexSpecification; options?: CreateIndexesOptions };
+
+export const INDEXES: Record<string, IndexDef[]> = {
+  [COLLECTIONS.profiles]: [
+    { keys: { usernameLower: 1 }, options: { unique: true, name: 'username_unique' } },
+    { keys: { tags: 1 }, options: { name: 'tags' } },
+  ],
+  [COLLECTIONS.achievements]: [
+    { keys: { authorId: 1, date: -1 }, options: { name: 'by_author_date' } },
+  ],
+  [COLLECTIONS.posts]: [
+    // Chronological feed pagination. _id breaks ties so a cursor is stable.
+    { keys: { createdAt: -1, _id: -1 }, options: { name: 'feed' } },
+    { keys: { authorId: 1, createdAt: -1 }, options: { name: 'by_author' } },
+    { keys: { tags: 1, createdAt: -1 }, options: { name: 'by_tag' } },
+  ],
+  [COLLECTIONS.stories]: [
+    // TTL: Mongo deletes expired stories itself, roughly once a minute.
+    // This replaces the scheduled cleanup job entirely.
+    { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
+    { keys: { authorId: 1, createdAt: -1 }, options: { name: 'by_author' } },
+  ],
+  [COLLECTIONS.boards]: [
+    { keys: { ownerId: 1, createdAt: -1 }, options: { name: 'by_owner' } },
+  ],
+  [COLLECTIONS.boardPosts]: [
+    { keys: { boardId: 1, postId: 1 }, options: { unique: true, name: 'board_post_unique' } },
+    { keys: { boardId: 1, addedAt: -1 }, options: { name: 'by_board' } },
+    { keys: { postId: 1 }, options: { name: 'by_post' } },
+  ],
+  [COLLECTIONS.follows]: [
+    { keys: { followerId: 1, followingId: 1 }, options: { unique: true, name: 'follow_unique' } },
+    { keys: { followingId: 1, createdAt: -1 }, options: { name: 'followers_of' } },
+  ],
+  [COLLECTIONS.likes]: [
+    { keys: { userId: 1, postId: 1 }, options: { unique: true, name: 'like_unique' } },
+    { keys: { postId: 1, createdAt: -1 }, options: { name: 'by_post' } },
+  ],
+  [COLLECTIONS.reposts]: [
+    { keys: { userId: 1, postId: 1 }, options: { unique: true, name: 'repost_unique' } },
+    { keys: { postId: 1 }, options: { name: 'by_post' } },
+    { keys: { createdAt: -1, _id: -1 }, options: { name: 'feed' } },
+  ],
+  [COLLECTIONS.comments]: [
+    { keys: { postId: 1, createdAt: 1 }, options: { name: 'by_post' } },
+    { keys: { authorId: 1 }, options: { name: 'by_author' } },
+  ],
+  [COLLECTIONS.conversations]: [
+    // Makes a duplicate 1:1 thread impossible at the storage layer, which is
+    // what lets startConversation() be a single idempotent upsert.
+    { keys: { participantKey: 1 }, options: { unique: true, name: 'participants_unique' } },
+    { keys: { participantIds: 1, lastMessageAt: -1 }, options: { name: 'inbox' } },
+  ],
+  [COLLECTIONS.messages]: [
+    { keys: { conversationId: 1, createdAt: -1 }, options: { name: 'thread' } },
+    { keys: { conversationId: 1, senderId: 1, readAt: 1 }, options: { name: 'unread' } },
+  ],
+  [COLLECTIONS.reports]: [
+    { keys: { status: 1, createdAt: -1 }, options: { name: 'queue' } },
+    { keys: { reporterId: 1, createdAt: -1 }, options: { name: 'by_reporter' } },
+  ],
+  [COLLECTIONS.blocks]: [
+    { keys: { blockerId: 1, blockedId: 1 }, options: { unique: true, name: 'block_unique' } },
+    { keys: { blockedId: 1 }, options: { name: 'by_blocked' } },
+  ],
+  [COLLECTIONS.users]: [
+    { keys: { emailLower: 1 }, options: { unique: true, name: 'email_unique' } },
+  ],
+  [COLLECTIONS.emailTokens]: [
+    { keys: { tokenHash: 1 }, options: { unique: true, name: 'token_unique' } },
+    { keys: { userId: 1, type: 1 }, options: { name: 'by_user' } },
+    // Unused verification links clean themselves up.
+    { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
+  ],
+  [COLLECTIONS.rateLimits]: [
+    { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
+  ],
+};
+
+const objectId = { bsonType: 'objectId' };
+const date = { bsonType: 'date' };
+
+export const VALIDATORS: Record<string, Record<string, unknown>> = {
+  [COLLECTIONS.profiles]: {
+    bsonType: 'object',
+    required: ['username', 'usernameLower', 'displayName', 'themePreset', 'tags',
+               'isAdmin', 'followerCount', 'followingCount', 'postCount',
+               'createdAt', 'updatedAt'],
+    properties: {
+      username: { bsonType: 'string', pattern: '^[A-Za-z0-9_]{3,24}$' },
+      usernameLower: { bsonType: 'string', pattern: '^[a-z0-9_]{3,24}$' },
+      displayName: { bsonType: 'string', minLength: 1, maxLength: 40 },
+      bio: { bsonType: 'string', maxLength: 300 },
+      themePreset: { enum: ['minimal', 'warm', 'dark', 'pastel', 'retro'] },
+      accentColor: { bsonType: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
+      tags: { bsonType: 'array', maxItems: 12, items: { bsonType: 'string', maxLength: 24 } },
+      isAdmin: { bsonType: 'bool' },
+      followerCount: { bsonType: 'int', minimum: 0 },
+      followingCount: { bsonType: 'int', minimum: 0 },
+      postCount: { bsonType: 'int', minimum: 0 },
+      createdAt: date, updatedAt: date,
+    },
+  },
+  [COLLECTIONS.achievements]: {
+    bsonType: 'object',
+    required: ['authorId', 'title', 'createdAt'],
+    properties: {
+      authorId: objectId,
+      title: { bsonType: 'string', minLength: 1, maxLength: 100 },
+      description: { bsonType: 'string', maxLength: 500 },
+      date: date, icon: { bsonType: 'string', maxLength: 40 }, createdAt: date,
+    },
+  },
+  [COLLECTIONS.posts]: {
+    bsonType: 'object',
+    required: ['authorId', 'mediaUrl', 'mediaType', 'tags',
+               'likeCount', 'repostCount', 'commentCount', 'createdAt'],
+    properties: {
+      authorId: objectId,
+      caption: { bsonType: 'string', maxLength: 2200 },
+      mediaUrl: { bsonType: 'string', minLength: 1 },
+      mediaType: { enum: ['image', 'video'] },
+      songUrl: { bsonType: 'string' },
+      tags: { bsonType: 'array', maxItems: 10, items: { bsonType: 'string', maxLength: 24 } },
+      likeCount: { bsonType: 'int', minimum: 0 },
+      repostCount: { bsonType: 'int', minimum: 0 },
+      commentCount: { bsonType: 'int', minimum: 0 },
+      createdAt: date,
+    },
+  },
+  [COLLECTIONS.stories]: {
+    bsonType: 'object',
+    required: ['authorId', 'mediaUrl', 'mediaType', 'createdAt', 'expiresAt'],
+    properties: {
+      authorId: objectId,
+      mediaUrl: { bsonType: 'string', minLength: 1 },
+      mediaType: { enum: ['image', 'video'] },
+      createdAt: date, expiresAt: date,
+    },
+  },
+  [COLLECTIONS.boards]: {
+    bsonType: 'object',
+    required: ['ownerId', 'title', 'postCount', 'createdAt'],
+    properties: {
+      ownerId: objectId,
+      title: { bsonType: 'string', minLength: 1, maxLength: 60 },
+      coverUrl: { bsonType: 'string' },
+      postCount: { bsonType: 'int', minimum: 0 },
+      createdAt: date,
+    },
+  },
+  [COLLECTIONS.boardPosts]: {
+    bsonType: 'object',
+    required: ['boardId', 'postId', 'ownerId', 'addedAt'],
+    properties: { boardId: objectId, postId: objectId, ownerId: objectId, addedAt: date },
+  },
+  [COLLECTIONS.follows]: {
+    bsonType: 'object',
+    required: ['followerId', 'followingId', 'createdAt'],
+    properties: { followerId: objectId, followingId: objectId, createdAt: date },
+  },
+  [COLLECTIONS.likes]: {
+    bsonType: 'object',
+    required: ['userId', 'postId', 'createdAt'],
+    properties: { userId: objectId, postId: objectId, createdAt: date },
+  },
+  [COLLECTIONS.reposts]: {
+    bsonType: 'object',
+    required: ['userId', 'postId', 'createdAt'],
+    properties: {
+      userId: objectId, postId: objectId,
+      caption: { bsonType: 'string', maxLength: 600 },
+      createdAt: date,
+    },
+  },
+  [COLLECTIONS.comments]: {
+    bsonType: 'object',
+    required: ['postId', 'authorId', 'postAuthorId', 'content', 'createdAt'],
+    properties: {
+      postId: objectId, authorId: objectId, postAuthorId: objectId,
+      content: { bsonType: 'string', minLength: 1, maxLength: 1000 },
+      createdAt: date,
+    },
+  },
+  [COLLECTIONS.conversations]: {
+    bsonType: 'object',
+    required: ['participantIds', 'participantKey', 'lastMessageAt', 'createdAt'],
+    properties: {
+      participantIds: { bsonType: 'array', minItems: 2, items: objectId },
+      participantKey: { bsonType: 'string', minLength: 1 },
+      lastMessageAt: date, createdAt: date,
+    },
+  },
+  [COLLECTIONS.messages]: {
+    bsonType: 'object',
+    required: ['conversationId', 'senderId', 'createdAt'],
+    // A message with neither text nor media is meaningless.
+    anyOf: [{ required: ['content'] }, { required: ['mediaUrl'] }],
+    properties: {
+      conversationId: objectId, senderId: objectId,
+      content: { bsonType: 'string', minLength: 1, maxLength: 4000 },
+      mediaUrl: { bsonType: 'string' },
+      createdAt: date, readAt: date,
+    },
+  },
+  [COLLECTIONS.reports]: {
+    bsonType: 'object',
+    required: ['reporterId', 'reason', 'status', 'createdAt'],
+    // A report must point at something.
+    anyOf: [{ required: ['reportedUserId'] }, { required: ['reportedPostId'] }],
+    properties: {
+      reporterId: objectId, reportedUserId: objectId, reportedPostId: objectId,
+      reason: { bsonType: 'string', minLength: 1, maxLength: 1000 },
+      status: { enum: ['pending', 'reviewed', 'actioned', 'dismissed'] },
+      createdAt: date, reviewedAt: date, reviewedBy: objectId,
+    },
+  },
+  [COLLECTIONS.blocks]: {
+    bsonType: 'object',
+    required: ['blockerId', 'blockedId', 'createdAt'],
+    properties: { blockerId: objectId, blockedId: objectId, createdAt: date },
+  },
+  [COLLECTIONS.users]: {
+    bsonType: 'object',
+    required: ['email', 'emailLower', 'passwordHash', 'createdAt', 'updatedAt'],
+    properties: {
+      email: { bsonType: 'string', minLength: 3, maxLength: 254 },
+      emailLower: { bsonType: 'string', minLength: 3, maxLength: 254 },
+      passwordHash: { bsonType: 'string', minLength: 20 },
+      emailVerified: { bsonType: ['date', 'null'] },
+      createdAt: date, updatedAt: date,
+    },
+  },
+  [COLLECTIONS.emailTokens]: {
+    bsonType: 'object',
+    required: ['userId', 'tokenHash', 'type', 'expiresAt', 'createdAt'],
+    properties: {
+      userId: objectId,
+      tokenHash: { bsonType: 'string', minLength: 64, maxLength: 64 },
+      type: { enum: ['verify', 'reset'] },
+      expiresAt: date, createdAt: date,
+    },
+  },
+  [COLLECTIONS.rateLimits]: {
+    bsonType: 'object',
+    required: ['count', 'windowStart', 'expiresAt'],
+    properties: {
+      count: { bsonType: 'int', minimum: 0 },
+      windowStart: date, expiresAt: date,
+    },
+  },
+};
+
+export async function bootstrap(db: Db, log = console.log): Promise<void> {
+  const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
+
+  for (const name of Object.values(COLLECTIONS)) {
+    const validator = { $jsonSchema: VALIDATORS[name] };
+
+    if (existing.has(name)) {
+      await db.command({ collMod: name, validator, validationLevel: 'moderate' });
+      log(`  ~ ${name.padEnd(14)} validator updated`);
+    } else {
+      await db.createCollection(name, { validator, validationLevel: 'moderate' });
+      log(`  + ${name.padEnd(14)} created`);
+    }
+
+    for (const { keys, options } of INDEXES[name] ?? []) {
+      await db.collection(name).createIndex(keys, options);
+    }
+    log(`    ${''.padEnd(14)} ${(INDEXES[name] ?? []).length} index(es)`);
+  }
+}
