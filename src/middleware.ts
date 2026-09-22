@@ -18,6 +18,10 @@ const { auth } = NextAuth(authConfig);
 const PUBLIC_PREFIXES = [
   '/login', '/signup', '/verify', '/privacy', '/offline', '/api/auth',
   '/u/', '/p/', '/b/', '/explore',
+  // Media must be public, or every image on a public profile, post or board
+  // breaks for signed-out visitors. The route itself still gates message
+  // attachments on conversation participation, so private media stays private.
+  '/api/media',
 ];
 
 export default auth((req) => {

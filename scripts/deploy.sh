@@ -82,15 +82,21 @@ DEPLOY_URL="$(vercel deploy --prod --yes 2>&1 | tee /dev/stderr | grep -Eo 'http
 # ---------------------------------------------------------------------------
 # 6. Point auth at the real origin, then redeploy so it takes effect
 # ---------------------------------------------------------------------------
-bold "6/6  Pointing auth at $DEPLOY_URL"
-set_env AUTH_URL "$DEPLOY_URL"
-set_env NEXT_PUBLIC_SITE_URL "$DEPLOY_URL"
+# Auth callbacks must point at the STABLE alias, not the one-off deployment
+# URL — that changes on every deploy, so a sign-in started on the alias would
+# be redirected to a host the session cookie was never set for.
+PROD_URL="$(vercel alias ls 2>/dev/null | grep -oE '[a-z0-9-]+\.vercel\.app' | grep -v -- '-[a-z0-9]\{9,\}-' | head -1)"
+[ -n "$PROD_URL" ] && PROD_URL="https://$PROD_URL" || PROD_URL="$DEPLOY_URL"
+
+bold "6/6  Pointing auth at $PROD_URL"
+set_env AUTH_URL "$PROD_URL"
+set_env NEXT_PUBLIC_SITE_URL "$PROD_URL"
 vercel deploy --prod --yes >/dev/null 2>&1
 
 echo ""
-bold "Live: $DEPLOY_URL"
+bold "Live: $PROD_URL"
 echo ""
-echo "  Sign up at $DEPLOY_URL/signup"
+echo "  Sign up at $PROD_URL/signup"
 echo "  Without RESEND_API_KEY the verification link goes to the runtime logs:"
 echo "    vercel logs --prod"
 echo ""

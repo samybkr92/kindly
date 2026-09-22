@@ -141,15 +141,26 @@ async function main() {
   const db = client.db(process.env.MONGODB_DB ?? 'kindly');
 
   const profiles = await db.collection('profiles').find().toArray();
-  if (profiles.length < 2) {
-    console.error('Need at least 2 profiles. Sign up first, then re-run.');
+  if (profiles.length === 0) {
+    console.error('No profiles yet. Sign up on the site first, then re-run.');
     process.exit(1);
   }
 
-  const by = (u: string) => profiles.find((p) => p.usernameLower === u) ?? profiles[0];
-  const mira = by('mira_k');
-  const bo = by('bo_test');
-  const cy = by('cy_test');
+  // Works with however many real accounts exist. On a fresh deployment that is
+  // usually one, and everything is attributed to it — seeding invented accounts
+  // onto a public site would put people there who never signed up.
+  const by = (u: string) => profiles.find((p) => p.usernameLower === u);
+  const pick = (i: number) => profiles[i % profiles.length];
+
+  const mira = by('mira_k') ?? pick(0);
+  const bo = by('bo_test') ?? pick(1);
+  const cy = by('cy_test') ?? pick(2);
+
+  const solo = profiles.length < 2;
+  if (solo) {
+    console.log(`Single profile (@${mira.username}) — seeding posts, board, timeline`);
+    console.log('and stories. Follows, likes and comments need a second account.\n');
+  }
 
   console.log(`\nSeeding for @${mira.username}, @${bo.username}, @${cy.username}\n`);
 
@@ -192,7 +203,9 @@ async function main() {
   }
 
   // Follows: everyone follows everyone, so every feed has content.
-  const ids = [mira._id, bo._id, cy._id];
+  const ids = [...new Set([mira._id, bo._id, cy._id].map(String))].map(
+    (h) => profiles.find((p) => String(p._id) === h)!._id
+  );
   for (const a of ids) {
     for (const b of ids) {
       if (a.equals(b)) continue;
@@ -201,13 +214,19 @@ async function main() {
       });
     }
   }
+  const others = Math.max(0, ids.length - 1);
   await db.collection('profiles').updateMany(
     { _id: { $in: ids } },
-    { $set: { followerCount: 2, followingCount: 2, postCount: 2 } }
+    { $set: { followerCount: others, followingCount: others } }
   );
+  // postCount is recomputed from the rows actually inserted.
+  for (const id of ids) {
+    const n = await db.collection('posts').countDocuments({ authorId: id });
+    await db.collection('profiles').updateOne({ _id: id }, { $set: { postCount: n } });
+  }
 
   // Likes and reposts are public in kindly, so the counts must be real rows.
-  for (const p of posts) {
+  for (const p of solo ? [] : posts) {
     const likers = ids.filter((i) => !i.equals(p.author));
     for (const l of likers) {
       await db.collection('likes').insertOne({
@@ -217,12 +236,14 @@ async function main() {
     await db.collection('posts').updateOne({ _id: p.id }, { $set: { likeCount: likers.length } });
   }
 
-  await db.collection('reposts').insertOne({
-    _id: new ObjectId(), userId: mira._id, postId: posts[1].id, createdAt: ago(15),
-  });
-  await db.collection('posts').updateOne({ _id: posts[1].id }, { $set: { repostCount: 1 } });
+  if (!solo) {
+    await db.collection('reposts').insertOne({
+      _id: new ObjectId(), userId: mira._id, postId: posts[1].id, createdAt: ago(15),
+    });
+    await db.collection('posts').updateOne({ _id: posts[1].id }, { $set: { repostCount: 1 } });
+  }
 
-  const comments = [
+  const comments = solo ? [] : [
     { post: posts[0], author: bo, text: 'That grain. What were you shooting it on?' },
     { post: posts[1], author: cy, text: 'The glaze break on the left one is unreal.' },
     { post: posts[3], author: bo, text: 'Sixth is nothing. Took me about twenty.' },
