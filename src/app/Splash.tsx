@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 const HOLD_MS = 3000;
+const SEEN_KEY = 'kindly:splash-seen';
 
 /**
  * Launch animation.
@@ -27,11 +28,26 @@ export function Splash({ next }: { next: string }) {
     // Warm the destination while the animation plays.
     router.prefetch(next);
 
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Cold start only, the way a native app behaves. Landing on '/' again in
+    // the same session — back button, re-opening the tab, a redirect — skips
+    // the animation entirely. Paying three seconds on every open is the single
+    // biggest thing that makes an app feel slow.
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(SEEN_KEY) === '1';
+      sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      // Private mode or blocked storage: fall through and show it.
+    }
 
+    if (seen) {
+      router.replace(next);
+      return;
+    }
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const fadeAt = reduced ? HOLD_MS - 100 : HOLD_MS - 420;
+
     const fade = setTimeout(() => setLeaving(true), fadeAt);
     const go = setTimeout(() => router.replace(next), HOLD_MS);
 
