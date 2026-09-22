@@ -9,24 +9,34 @@ import { MongoClient, type Db } from 'mongodb';
  * and exhaust the Atlas connection limit within minutes.
  */
 
-const uri = process.env.MONGODB_URI;
 const dbName = process.env.MONGODB_DB ?? 'kindly';
-
-if (!uri) {
-  throw new Error(
-    'MONGODB_URI is not set. Copy .env.example to .env.local and add your ' +
-      'Atlas connection string.'
-  );
-}
 
 declare global {
   // eslint-disable-next-line no-var
   var __kindlyMongo: { client: MongoClient; promise: Promise<MongoClient> } | undefined;
 }
 
+/**
+ * The missing-URI check lives HERE, not at module scope.
+ *
+ * `next build` imports the whole module graph to collect page data, so a throw
+ * at module scope makes the BUILD fail whenever MONGODB_URI is absent from the
+ * build environment — which is exactly what broke the first Vercel deploy. A
+ * build must never depend on a live database; the failure belongs at the first
+ * query instead.
+ */
 function connect(): Promise<MongoClient> {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error(
+      'MONGODB_URI is not set. Locally: copy .env.example to .env.local and add ' +
+        'your Atlas connection string. On Vercel: add it under Project Settings ' +
+        '> Environment Variables.'
+    );
+  }
+
   if (!global.__kindlyMongo) {
-    const client = new MongoClient(uri!, {
+    const client = new MongoClient(uri, {
       // Atlas is a replica set, so reads and writes get real durability
       // guarantees. `majority` is what makes change streams and read-your-writes
       // behave predictably across the app.
