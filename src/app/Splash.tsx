@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LOGO_GROUND } from '@/components/Logo';
+import { LOGO_GROUND, MOTIF_PATH } from '@/components/Logo';
 
 const HOLD_MS = 2600;
 const EXIT_MS = 480;
@@ -11,17 +11,13 @@ const WORD = 'kindly';
 
 /**
  * Launch animation, in the shape of Instagram's and Facebook's: the logo's
- * own mouse-grey ground, the black mark centre stage, then straight into the
+ * own mouse-grey ground, the black motif centre stage, then straight into the
  * app. No glow, no tint, no accent colour.
  *
- *   120ms   the mark springs in — from small and out of focus to sharp, with a
- *           slight overshoot so it lands rather than just appears
+ *   120ms   the motif swirls in — spinning into place from small and out of
+ *           focus, with a slight overshoot so it lands rather than appears
  *   620ms   "kindly" rises in a letter at a time
  *   2120ms  everything zooms through and dissolves into the app
- *
- * The previous version drew the k with stroke-dashoffset. Round-capped dashes
- * show a stray dot at each stroke's start before drawing begins, which read as
- * a glitch rather than handwriting.
  *
  * It prefetches the destination at once, so the wait is spent loading; plays
  * once per session (cold start only, like a native app); and collapses to a
@@ -63,18 +59,8 @@ export function Splash({ next }: { next: string }) {
       aria-label="kindly"
     >
       <div className="k-splash-stage relative flex flex-col items-center">
-        <svg
-          width="104"
-          height="104"
-          viewBox="0 0 48 48"
-          fill="none"
-          className="k-splash-mark"
-          aria-hidden
-        >
-          <g stroke="#000000" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M24.4 7.4C22.3 7.9 21.3 9.2 20.9 11.1C19.6 19.1 18.7 28.4 18.2 38.6" />
-            <path d="M34.2 18.2C29 20.7 23.2 24.7 18.9 28.4C23.1 30.2 28.5 33.8 32.8 38.6" />
-          </g>
+        <svg width="128" height="128" viewBox="0 0 100 100" className="k-splash-mark" aria-hidden>
+          <path d={MOTIF_PATH} fill="#000000" />
         </svg>
 
         <span
