@@ -40,25 +40,27 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const needsVerify = Boolean(account && !account.emailVerified);
 
   return (
-    // Content comes FIRST in source order so the mobile bottom bar is actually
-    // at the bottom — `sticky bottom-0` on a preceding sibling pins it to the
-    // top of a short page instead. On sm+ the nav becomes the left rail again
-    // via order-first.
     // bg-bg is essential, not decoration: this wrapper carries the viewer's
     // own theme, and without painting the ground here the <body> keeps the
     // root theme's colour and the page renders two-tone. data-app-theme marks
     // this as the viewer's own mode (not a profile shown in its owner's), and
     // globals.css lifts it to <html> so overscroll and scrollbars match too.
+    //
+    // One column at every width; navigation is the floating dock, so pages
+    // carry bottom padding to scroll clear of it.
     <div
       data-theme={profile.themePreset}
       data-app-theme={profile.themePreset}
-      className="flex min-h-dvh flex-col bg-bg text-ink sm:flex-row"
+      className="min-h-dvh bg-bg pb-32 text-ink"
     >
-      <div className="flex-1 sm:order-last">
-        {needsVerify && account && <VerifyBanner email={account.email} />}
-        {children}
-      </div>
-      <AppNav username={profile.username} unread={unread} />
+      {needsVerify && account && <VerifyBanner email={account.email} />}
+      {children}
+      <AppNav
+        username={profile.username}
+        avatarUrl={profile.avatarUrl}
+        displayName={profile.displayName}
+        unread={unread}
+      />
     </div>
   );
 }

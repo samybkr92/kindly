@@ -16,9 +16,8 @@ export default async function MessagesPage() {
 
   return (
     <>
-      <TopBar title="Messages" />
-      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-8 pt-4">
-      <h1 className="hidden font-display text-2xl text-ink sm:block">Messages</h1>
+      <TopBar title="Inbox" />
+      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-8 pt-1">
 
       {conversations.length === 0 ? (
         <Empty
@@ -26,17 +25,17 @@ export default async function MessagesPage() {
           body="Open someone's profile and tap Message to start a conversation."
         />
       ) : (
-        <Card className="mt-4 divide-y divide-line">
+        <Card className="mt-2 divide-y divide-line overflow-hidden !rounded-[26px]">
           {conversations.map((c) => (
             <Link
               key={c.id}
               href={`/messages/${c.id}`}
-              className="flex items-center gap-3 p-3.5 hover:bg-ink/5"
+              className="flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-ink/5"
             >
-              <Avatar src={c.other.avatarUrl} name={c.other.displayName} size={44} />
+              <Avatar src={c.other.avatarUrl} name={c.other.displayName} size={52} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate font-display text-sm text-ink">{c.other.displayName}</p>
+                  <p className="truncate text-[15px] font-bold text-ink">{c.other.displayName}</p>
                   <time className="shrink-0 text-[11px] text-muted" dateTime={c.lastMessageAt}>
                     {new Date(c.lastMessageAt).toLocaleDateString(undefined, {
                       month: 'short',
@@ -44,7 +43,7 @@ export default async function MessagesPage() {
                     })}
                   </time>
                 </div>
-                <p className={`truncate text-xs ${c.unreadCount > 0 ? 'text-ink' : 'text-muted'}`}>
+                <p className={`mt-0.5 truncate text-[13px] ${c.unreadCount > 0 ? 'font-semibold text-ink' : 'text-muted'}`}>
                   {c.preview ?? 'No messages yet'}
                 </p>
               </div>

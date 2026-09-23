@@ -1,27 +1,50 @@
 import Link from 'next/link';
-import { KindlyTile } from './Logo';
+import { BackIcon } from './ui/icons';
 
 /**
- * Slim header, phones only.
+ * Page header, every width: a big, heavy title — the page names itself the
+ * way iOS large titles do — on a translucent bar that stays put as the page
+ * scrolls under it. The dock carries the logo, so the header doesn't.
  *
- * The desktop rail already carries the wordmark; on mobile the content
- * otherwise started at the very top edge with no sense of what app this is.
- * Hidden on sm+ so the mark is never shown twice.
+ * `back` adds a round back button; `action` sits at the right; `wide` matches
+ * pages laid out wider than the feed column (Explore's grid).
  */
-export function TopBar({ title, action }: { title?: string; action?: React.ReactNode }) {
+export function TopBar({
+  title = 'kindly',
+  action,
+  back,
+  wide = false,
+}: {
+  title?: string;
+  action?: React.ReactNode;
+  back?: string;
+  wide?: boolean;
+}) {
   return (
     <header
-      className="k-bar sticky top-0 z-20 flex items-center gap-2.5 border-b border-line
-                 px-4 py-3 sm:hidden"
-      style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+      className="k-bar sticky top-0 z-30"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <Link href="/feed" className="flex items-center gap-2 text-ink" aria-label="kindly home">
-        <KindlyTile size={26} />
-        <span className="font-display text-lg font-medium tracking-tight">
-          {title ?? 'kindly'}
-        </span>
-      </Link>
-      {action && <div className="ml-auto">{action}</div>}
+      <div
+        className={`mx-auto flex w-full items-center gap-3 px-4 pb-3 pt-4 sm:px-6 sm:pt-6 ${
+          wide ? 'max-w-4xl' : 'max-w-xl'
+        }`}
+      >
+        {back && (
+          <Link
+            href={back}
+            aria-label="Back"
+            className="k-dock flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink
+                       transition-transform active:scale-90"
+          >
+            <BackIcon size={20} />
+          </Link>
+        )}
+        <h1 className="min-w-0 truncate text-[30px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[34px]">
+          {title}
+        </h1>
+        {action && <div className="ml-auto flex shrink-0 items-center gap-2">{action}</div>}
+      </div>
     </header>
   );
 }

@@ -30,7 +30,7 @@ export default async function FeedPage() {
   return (
     <>
       <TopBar />
-      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-10 pt-4 sm:pt-8">
+      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-10 pt-2">
         <h1 className="sr-only">Your feed</h1>
 
         {/* Always shown: "Your story" is where a story gets added. */}

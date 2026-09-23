@@ -42,7 +42,7 @@ export function PostFeed({
   return (
     <div className="flex flex-col gap-5">
       {layout === 'grid' ? (
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-3 gap-1.5">
           {items.map((p) => <PostTile key={p.id} post={p} />)}
         </div>
       ) : layout === 'masonry' ? (

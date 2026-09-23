@@ -7,6 +7,7 @@ import type { ProfileAbout } from '@/lib/db/types';
 import { AboutView } from '@/components/about/AboutView';
 import { PostFeed } from '@/components/LoadMore';
 import { Card, Empty } from '@/components/ui/primitives';
+import { Segmented } from '@/components/ui/Segmented';
 import { loadMoreUserPostsAction } from './actions';
 
 type Tab = 'grid' | 'about' | 'boards' | 'timeline';
@@ -25,30 +26,16 @@ export function ProfileTabs({
 }) {
   const [tab, setTab] = useState<Tab>('grid');
 
-  const tabs: { id: Tab; label: string; count: number }[] = [
-    { id: 'grid', label: 'Archive', count: posts.length },
-    { id: 'about', label: 'About', count: Object.values(about).reduce((n, l) => n + l.length, 0) },
-    { id: 'boards', label: 'Boards', count: boards.length },
-    { id: 'timeline', label: 'Timeline', count: achievements.length },
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'grid', label: 'Archive' },
+    { id: 'about', label: 'About' },
+    { id: 'boards', label: 'Boards' },
+    { id: 'timeline', label: 'Timeline' },
   ];
 
   return (
     <>
-      <div role="tablist" className="flex gap-1 border-b border-line">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm ${
-              tab === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Profile sections" value={tab} onChange={setTab} options={tabs} />
 
       <div className="mt-5">
         {tab === 'grid' && (
@@ -74,7 +61,7 @@ export function ProfileTabs({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {boards.map((b) => (
                 <Link key={b.id} href={`/b/${b.id}`}>
-                  <Card className="overflow-hidden">
+                  <Card className="overflow-hidden !rounded-[22px]">
                     <div className="aspect-square bg-ink/5">
                       {b.coverUrl && (
                         // eslint-disable-next-line @next/next/no-img-element

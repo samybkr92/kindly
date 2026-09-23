@@ -41,6 +41,18 @@ html:has([data-app-theme='dark']) {
   --k-shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(var(--k-line));
   --k-card-border: 1px solid rgb(var(--k-line));
   --k-backdrop: none;
+  --k-dock-bg: rgb(14 14 14 / 0.88);
+  --k-dock-border: rgb(255 255 255 / 0.08);
+  --k-dock-shadow: 0 20px 44px -12px rgb(0 0 0 / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --k-active-bg: rgb(255 255 255 / 0.11);
+  --k-active-ink: 250 250 250;
+  --k-active-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --k-panel-bg: rgb(0 0 0 / 0.5);
+  --k-panel-border: rgb(255 255 255 / 0.1);
+  --k-hero-fallback:
+    radial-gradient(70% 60% at 25% 20%, rgb(70 70 70), transparent 70%),
+    radial-gradient(60% 60% at 90% 70%, rgb(40 40 40), transparent 70%),
+    rgb(8 8 8);
   color-scheme: dark;
 }
 
@@ -67,6 +79,15 @@ html:has([data-app-theme='grey']) {
     radial-gradient(55% 50% at 80% 95%, rgb(255 255 255 / 0.8), transparent 70%),
     radial-gradient(45% 40% at 5% 85%, rgb(170 176 190 / 0.8), transparent 70%),
     linear-gradient(160deg, rgb(232 234 239), rgb(208 211 219));
+  --k-dock-bg: rgb(255 255 255 / 0.42);
+  --k-dock-border: rgb(255 255 255 / 0.75);
+  --k-dock-shadow: 0 20px 48px -14px rgb(30 35 50 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --k-active-bg: rgb(255 255 255 / 0.9);
+  --k-active-ink: 22 23 27;
+  --k-active-shadow: 0 6px 16px -6px rgb(30 35 50 / 0.3), inset 0 1px 0 rgb(255 255 255);
+  --k-panel-bg: rgb(255 255 255 / 0.48);
+  --k-panel-border: rgb(255 255 255 / 0.8);
+  --k-hero-fallback: var(--k-backdrop);
   color-scheme: light;
 }
 
@@ -91,6 +112,18 @@ html:has([data-app-theme='beige']) {
   --k-backdrop:
     var(--k-grain),
     radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(120 84 44 / 0.16));
+  --k-dock-bg: rgb(245 238 222);
+  --k-dock-border: rgb(52 38 28 / 0.22);
+  --k-dock-shadow: 4px 4px 0 0 rgb(52 38 28 / 0.14);
+  --k-active-bg: rgb(52 38 28);
+  --k-active-ink: 245 238 222;
+  --k-active-shadow: none;
+  --k-panel-bg: rgb(245 238 222 / 0.92);
+  --k-panel-border: rgb(52 38 28 / 0.22);
+  --k-hero-fallback:
+    var(--k-grain),
+    radial-gradient(80% 70% at 30% 20%, rgb(214 190 150), transparent 70%),
+    linear-gradient(160deg, rgb(200 172 130), rgb(150 112 76));
   color-scheme: light;
 }
 
@@ -110,6 +143,63 @@ html:has([data-app-theme]) body,
 
 [data-theme='beige'] .k-avatar-fallback {
   filter: sepia(0.7) saturate(0.8);
+}
+
+/* ---- Dock, panels, segmented controls, photo chips ------------------------ */
+
+/* The floating nav pill and anything built like it. */
+.k-dock {
+  background: var(--k-dock-bg);
+  border: 1px solid var(--k-dock-border);
+  box-shadow: var(--k-dock-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+
+[data-theme='beige'] .k-dock {
+  background-image: var(--k-grain);
+}
+
+/* The sliding "you are here" pill in the dock and in segmented controls. */
+.k-active {
+  background: var(--k-active-bg);
+  box-shadow: var(--k-active-shadow);
+}
+
+.k-active-ink {
+  color: rgb(var(--k-active-ink));
+}
+
+/* A spring for things that slide between positions. */
+.k-slide {
+  transition: transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1), width 300ms ease;
+}
+
+/* The frosted panel that floats over a profile's photo. */
+.k-panel {
+  background: var(--k-panel-bg);
+  border: 1px solid var(--k-panel-border);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  box-shadow: var(--k-shadow-card);
+}
+
+[data-theme='beige'] .k-panel {
+  background-image: var(--k-grain);
+}
+
+.k-hero-fallback {
+  background: var(--k-hero-fallback);
+}
+
+/* Chips that sit ON a photograph. Always dark glass, whatever the mode: the
+   photo is the ground, and only dark glass stays legible on every photo. */
+.k-chip-photo {
+  background: rgb(0 0 0 / 0.38);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
 }
 
 /* ---- Glass (grey) --------------------------------------------------------- */

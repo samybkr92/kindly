@@ -79,7 +79,7 @@ export function MediaCarousel({
         ))}
       </div>
 
-      <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white backdrop-blur-sm">
+      <span className="k-chip-photo pointer-events-none absolute bottom-3 right-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
         {index + 1}/{media.length}
       </span>
 

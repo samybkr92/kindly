@@ -45,7 +45,7 @@ export function PostTile({ post }: { post: PublicPost }) {
   return (
     <Link
       href={`/p/${post.id}`}
-      className="group relative block aspect-square overflow-hidden rounded-md bg-raised"
+      className="group relative block aspect-square overflow-hidden rounded-[18px] bg-raised"
     >
       <Cover
         post={post}

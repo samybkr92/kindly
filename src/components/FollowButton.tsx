@@ -7,9 +7,11 @@ import { Button } from './ui/primitives';
 export function FollowButton({
   targetId,
   initialFollowing,
+  className,
 }: {
   targetId: string;
   initialFollowing: boolean;
+  className?: string;
 }) {
   const [following, setFollowing] = useState(initialFollowing);
   const [pending, startTransition] = useTransition();
@@ -17,7 +19,7 @@ export function FollowButton({
   return (
     <Button
       variant={following ? 'ghost' : 'primary'}
-      size="sm"
+      className={className}
       disabled={pending}
       onClick={() =>
         startTransition(async () => {

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import type { PublicPost } from '@/lib/db/dto';
 import { toggleLikeAction, toggleRepostAction, deletePostAction } from '@/app/actions/posts';
-import { Avatar, Card } from './ui/primitives';
+import { Avatar } from './ui/primitives';
 import { SpotifyEmbed } from './SpotifyEmbed';
 import { MediaCarousel } from './MediaCarousel';
 import { CommentIcon, HeartIcon, MoreIcon, RepostIcon } from './ui/icons';
@@ -81,10 +81,14 @@ export function PostCard({
     });
   }
 
+  const pill =
+    'inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold tabular-nums ' +
+    'transition-[background-color,color,transform] duration-150 active:scale-95';
+
   return (
-    <Card className="overflow-hidden">
+    <article className="k-card overflow-hidden !rounded-[28px]">
       {post.repostedBy && (
-        <p className="flex items-center gap-1.5 px-4 pt-3 text-[12px] text-muted">
+        <p className="flex items-center gap-1.5 px-4 pb-2.5 pt-3 text-[12px] font-medium text-muted">
           <RepostIcon size={13} />
           <Link href={`/u/${post.repostedBy.username}`} className="hover:underline">
             {post.repostedBy.displayName}
@@ -93,83 +97,86 @@ export function PostCard({
         </p>
       )}
 
-      <div className="flex items-center gap-2.5 px-4 py-3.5">
-        <Link href={`/u/${post.author.username}`}>
-          <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={36} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <Link href={`/u/${post.author.username}`} className="block truncate font-display text-[15px] leading-tight text-ink hover:underline">
-            {post.author.displayName}
-          </Link>
-          <p className="truncate text-[12px] text-muted">@{post.author.username} · {timeAgo(post.createdAt)}</p>
-        </div>
+      {/* Image first: the author and the menu float on the photo as dark
+          glass, which stays legible on any picture in any mode. */}
+      <div className="relative">
+        <MediaCarousel
+          media={post.media}
+          alt={post.caption ?? ''}
+          href={linkMedia ? `/p/${post.id}` : undefined}
+        />
 
-        <div className="relative">
-          <button
-            type="button"
-            aria-label={isMine ? 'Post options' : 'Report this post'}
-            aria-expanded={menuOpen}
-            className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-full
-                       text-muted transition-colors hover:bg-ink/5 hover:text-ink"
-            onClick={() => setMenuOpen((v) => !v)}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+          <Link
+            href={`/u/${post.author.username}`}
+            className="k-chip-photo pointer-events-auto flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5"
           >
-            <MoreIcon size={18} />
-          </button>
+            <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={30} />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[13px] font-semibold">{post.author.displayName}</span>
+              <span className="block truncate text-[11px] text-white/75">
+                @{post.author.username} · {timeAgo(post.createdAt)}
+              </span>
+            </span>
+          </Link>
 
-          {menuOpen && (
-            <div className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl bg-surface shadow-float">
-              {isMine ? (
-                <button
-                  type="button"
-                  className="block w-full px-3.5 py-2.5 text-left text-sm text-red-600 hover:bg-red-500/5"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    if (!confirm('Delete this post? This cannot be undone.')) return;
-                    startTransition(async () => {
-                      const res = await deletePostAction(post.id);
-                      if (res.ok) setDeleted(true);
-                    });
-                  }}
-                >
-                  Delete post
-                </button>
-              ) : (
-                onOpenReport && (
+          <div className="pointer-events-auto relative">
+            <button
+              type="button"
+              aria-label={isMine ? 'Post options' : 'Report this post'}
+              aria-expanded={menuOpen}
+              className="k-chip-photo flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-90"
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <MoreIcon size={18} />
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-2xl bg-surface shadow-float">
+                {isMine ? (
                   <button
                     type="button"
-                    className="block w-full px-3.5 py-2.5 text-left text-sm text-ink hover:bg-ink/5"
-                    onClick={() => { setMenuOpen(false); onOpenReport(post.id); }}
+                    className="block w-full px-4 py-3 text-left text-sm font-medium text-red-600 hover:bg-red-500/5"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      if (!confirm('Delete this post? This cannot be undone.')) return;
+                      startTransition(async () => {
+                        const res = await deletePostAction(post.id);
+                        if (res.ok) setDeleted(true);
+                      });
+                    }}
                   >
-                    Report
+                    Delete post
                   </button>
-                )
-              )}
-            </div>
-          )}
+                ) : (
+                  onOpenReport && (
+                    <button
+                      type="button"
+                      className="block w-full px-4 py-3 text-left text-sm font-medium text-ink hover:bg-ink/5"
+                      onClick={() => { setMenuOpen(false); onOpenReport(post.id); }}
+                    >
+                      Report
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <MediaCarousel
-        media={post.media}
-        alt={post.caption ?? ''}
-        href={linkMedia ? `/p/${post.id}` : undefined}
-      />
-
-      <div className="flex flex-col gap-2.5 px-4 py-3">
-        {/* Counts are always shown: likes and reposts are public in kindly,
-            so there is no hidden-count mode to branch on. */}
-        <div className="-ml-2 flex items-center gap-1">
+      <div className="flex flex-col gap-3 px-4 pb-4 pt-3.5">
+        {/* Counts are always shown: likes and reposts are public in kindly. */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={like}
             aria-pressed={liked}
             aria-label={liked ? `Unlike, ${likeCount} likes` : `Like, ${likeCount} likes`}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-2.5 text-[13px]
-                        transition-colors hover:bg-ink/5
-                        ${liked ? 'text-like' : 'text-muted hover:text-ink'}`}
+            className={`${pill} ${liked ? 'bg-like/10 text-like' : 'bg-ink/[0.06] text-ink/80 hover:bg-ink/10'}`}
           >
-            <HeartIcon size={19} filled={liked} className={liked ? "k-pop" : undefined} />
-            <span className="tabular-nums">{likeCount}</span>
+            <HeartIcon size={18} filled={liked} className={liked ? 'k-pop' : undefined} />
+            <span>{likeCount}</span>
           </button>
 
           <button
@@ -177,39 +184,42 @@ export function PostCard({
             onClick={repost}
             aria-pressed={reposted}
             aria-label={reposted ? `Undo repost, ${repostCount} reposts` : `Repost, ${repostCount} reposts`}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-2.5 text-[13px]
-                        transition-colors hover:bg-ink/5
-                        ${reposted ? 'text-accent' : 'text-muted hover:text-ink'}`}
+            className={`${pill} ${reposted ? 'bg-ink text-bg' : 'bg-ink/[0.06] text-ink/80 hover:bg-ink/10'}`}
           >
-            <RepostIcon size={19} />
-            <span className="tabular-nums">{repostCount}</span>
+            <RepostIcon size={18} />
+            <span>{repostCount}</span>
           </button>
 
           <Link
             href={`/p/${post.id}`}
             aria-label={`${post.commentCount} comments`}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-2.5 text-[13px]
-                       text-muted transition-colors hover:bg-ink/5 hover:text-ink"
+            className={`${pill} bg-ink/[0.06] text-ink/80 hover:bg-ink/10`}
           >
-            <CommentIcon size={19} />
-            <span className="tabular-nums">{post.commentCount}</span>
+            <CommentIcon size={18} />
+            <span>{post.commentCount}</span>
           </Link>
         </div>
 
-        {post.caption && <p className="whitespace-pre-wrap text-[14.5px] leading-[1.55] text-ink/90">{post.caption}</p>}
+        {post.caption && (
+          <p className="whitespace-pre-wrap text-[15px] leading-[1.5] text-ink">{post.caption}</p>
+        )}
 
         {post.songUrl && <SpotifyEmbed url={post.songUrl} />}
 
         {post.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {post.tags.map((t) => (
-              <Link key={t} href={`/explore?tag=${encodeURIComponent(t)}`} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted hover:text-ink">
-                {t}
+              <Link
+                key={t}
+                href={`/explore?tag=${encodeURIComponent(t)}`}
+                className="rounded-full bg-ink/[0.06] px-3 py-1 text-xs font-medium text-muted hover:text-ink"
+              >
+                #{t}
               </Link>
             ))}
           </div>
         )}
       </div>
-    </Card>
+    </article>
   );
 }

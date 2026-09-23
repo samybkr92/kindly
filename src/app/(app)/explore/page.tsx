@@ -32,12 +32,11 @@ export default async function ExplorePage({
 
   return (
     <>
-      <TopBar title="Explore" />
+      <TopBar title="Search" wide />
       {/* Wider than the feed: a masonry grid needs room for columns. */}
-      <main className="k-enter mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pt-8">
-      <h1 className="hidden font-display text-[26px] text-ink sm:block">Explore</h1>
+      <main className="k-enter mx-auto w-full max-w-4xl px-4 pb-10 pt-1 sm:px-6">
 
-      <form action="/explore" role="search" className="relative mt-4 max-w-xl">
+      <form action="/explore" role="search" className="relative max-w-xl">
         <SearchIcon
           size={18}
           className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"

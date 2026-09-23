@@ -6,7 +6,9 @@ import { getUserPosts } from '@/lib/db/repositories/posts';
 import { listAchievements, listBoards } from '@/lib/db/repositories/boards';
 import { isFollowing } from '@/lib/db/repositories/social';
 import { toObjectId } from '@/lib/db/dto';
-import { Avatar, Card } from '@/components/ui/primitives';
+import { Avatar } from '@/components/ui/primitives';
+import { SettingsIcon } from '@/components/ui/icons';
+import { BackButton } from '@/components/BackButton';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileActions } from './ProfileActions';
 
@@ -22,10 +24,25 @@ export async function generateMetadata({ params }: { params: { username: string 
   };
 }
 
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="flex flex-col-reverse">
+      <dt className="text-xs font-medium text-muted">{label}</dt>
+      <dd className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums text-ink">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
 /**
- * A profile. Grid-first, the way Pinterest reads — the archive is the point,
- * not a chronological wall. Renders in the profile owner's theme preset, so
- * visiting someone's page genuinely feels like their space.
+ * A profile, built like a cover: the person's photo runs full-bleed behind
+ * everything, and a frosted panel floats over it carrying the name — set
+ * huge, one word per line — the handle, bio, numbers and interests. Below it,
+ * the archive and the rest behind a segmented control.
+ *
+ * Renders in the profile owner's mode, so visiting someone's page genuinely
+ * feels like their space.
  */
 export default async function ProfilePage({ params }: { params: { username: string } }) {
   const viewerId = await getSessionUserId();
@@ -42,80 +59,122 @@ export default async function ProfilePage({ params }: { params: { username: stri
     viewerId && !isSelf ? isFollowing(viewerId, profileId) : Promise.resolve(false),
   ]);
 
+  const hero = profile.bannerUrl ?? profile.avatarUrl;
+  const chip = 'k-chip-photo flex h-10 items-center rounded-full text-[13px] font-semibold';
+
   return (
     <div data-theme={profile.themePreset} className="min-h-dvh bg-bg text-ink">
-      <main className="k-enter mx-auto w-full max-w-2xl pb-16">
-        <div className="h-36 w-full bg-ink/10 sm:h-48">
-          {profile.bannerUrl && (
+      <main className="k-enter relative mx-auto w-full max-w-2xl pb-16">
+        {/* The cover: photo (or a mode-toned field), a scrim under the top
+            bar, and a fade into the page at the bottom. */}
+        <div className="absolute inset-x-0 top-0 h-[430px] overflow-hidden sm:h-[500px] sm:rounded-b-[44px]">
+          {hero ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.bannerUrl} alt="" className="h-full w-full object-cover" />
+            <img src={hero} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <div className="k-hero-fallback h-full w-full" />
+          )}
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/40 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
+        </div>
+
+        {/* Floating top bar, on the photo. */}
+        <div
+          className="relative z-10 flex items-center justify-between gap-2 px-4"
+          style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}
+        >
+          {isSelf ? (
+            <Link href="/settings" aria-label="Settings" className={`${chip} w-10 justify-center`}>
+              <SettingsIcon size={19} />
+            </Link>
+          ) : (
+            <BackButton fallback={viewerId ? '/feed' : '/explore'} className="k-chip-photo" />
+          )}
+          <span className={`${chip} min-w-0 truncate px-4`}>@{profile.username}</span>
+          {isSelf ? (
+            <Link href="/settings" className={`${chip} px-4 transition-transform active:scale-95`}>
+              Edit profile
+            </Link>
+          ) : (
+            <span className="w-10" aria-hidden />
           )}
         </div>
 
-        <div className="px-4">
-          <div className="-mt-10 flex items-end justify-between gap-3">
-            <span className="rounded-full ring-4 ring-bg">
-              <Avatar src={profile.avatarUrl} name={profile.displayName} size={84} />
-            </span>
-            <ProfileActions
-              profileId={profile.id}
-              username={profile.username}
-              displayName={profile.displayName}
-              isSelf={isSelf}
-              signedIn={Boolean(viewerId)}
-              initialFollowing={following}
-            />
-          </div>
-
-          <div className="mt-3">
-            <h1 className="font-display text-2xl text-ink">{profile.displayName}</h1>
-            <p className="text-sm text-muted">
-              {['@' + profile.username, profile.pronouns, profile.location]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          </div>
-
-          {profile.bio && (
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">{profile.bio}</p>
-          )}
-
-          {/* The most "alive" About section, surfaced in the header so a
-              visitor sees what someone is into right now without a tab. */}
-          {profile.about.currently.length > 0 && (
-            <p className="mt-2 text-sm text-muted">
-              {profile.about.currently.slice(0, 2).map((c, i) => (
-                <span key={i}>
-                  {i > 0 && ' · '}
-                  {c.kind === 'listening' ? 'Listening to' : c.kind[0].toUpperCase() + c.kind.slice(1)}{' '}
-                  <span className="text-ink">{c.value}</span>
-                </span>
-              ))}
-            </p>
-          )}
-
-          {profile.tags.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {profile.tags.map((t) => (
-                <Link
-                  key={t}
-                  href={`/explore?tag=${encodeURIComponent(t)}`}
-                  className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted hover:text-ink"
-                >
-                  {t}
-                </Link>
-              ))}
+        {/* The panel. */}
+        <section className="relative z-10 px-3 pt-[150px] sm:px-5 sm:pt-[200px]">
+          <div className="k-panel rounded-[32px] p-5 sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="min-w-0 break-words text-[44px] font-extrabold leading-[0.92] tracking-[-0.045em] text-ink sm:text-[58px]">
+                {profile.displayName.split(/\s+/).map((word, i) => (
+                  <span key={i} className="block">
+                    {word}
+                  </span>
+                ))}
+              </h1>
+              <span className="k-dock mt-1 shrink-0 rounded-full p-[3px]">
+                <Avatar src={profile.avatarUrl} name={profile.displayName} size={54} />
+              </span>
             </div>
-          )}
 
-          <div className="mt-4 flex gap-5 text-sm">
-            <span className="text-ink"><b className="tabular-nums">{profile.postCount}</b> <span className="text-muted">posts</span></span>
-            <span className="text-ink"><b className="tabular-nums">{profile.followerCount}</b> <span className="text-muted">followers</span></span>
-            <span className="text-ink"><b className="tabular-nums">{profile.followingCount}</b> <span className="text-muted">following</span></span>
+            <p className="mt-3 text-[13px] font-medium text-muted">
+              {['@' + profile.username, profile.pronouns, profile.location].filter(Boolean).join(' · ')}
+            </p>
+
+            {profile.bio && (
+              <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-ink/90">
+                {profile.bio}
+              </p>
+            )}
+
+            {/* The most "alive" About section, surfaced in the header. */}
+            {profile.about.currently.length > 0 && (
+              <p className="mt-2 text-[13px] text-muted">
+                {profile.about.currently.slice(0, 2).map((c, i) => (
+                  <span key={i}>
+                    {i > 0 && ' · '}
+                    {c.kind === 'listening' ? 'Listening to' : c.kind[0].toUpperCase() + c.kind.slice(1)}{' '}
+                    <span className="font-medium text-ink">{c.value}</span>
+                  </span>
+                ))}
+              </p>
+            )}
+
+            <dl className="mt-5 grid grid-cols-3 gap-2">
+              <Stat value={profile.followerCount} label="Followers" />
+              <Stat value={profile.followingCount} label="Following" />
+              <Stat value={profile.postCount} label="Posts" />
+            </dl>
+
+            {profile.tags.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {profile.tags.map((t) => (
+                  <Link
+                    key={t}
+                    href={`/explore?tag=${encodeURIComponent(t)}`}
+                    className="rounded-full bg-ink/[0.08] px-3 py-1.5 text-xs font-medium text-ink/80
+                               transition-colors hover:bg-ink/[0.14] hover:text-ink"
+                  >
+                    @{t}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {!isSelf && (
+              <div className="mt-5">
+                <ProfileActions
+                  profileId={profile.id}
+                  username={profile.username}
+                  displayName={profile.displayName}
+                  signedIn={Boolean(viewerId)}
+                  initialFollowing={following}
+                />
+              </div>
+            )}
           </div>
-        </div>
+        </section>
 
-        <div className="mt-6 px-4">
+        <div className="relative z-10 mt-6 px-3 sm:px-5">
           <ProfileTabs
             posts={posts.items}
             postsCursor={posts.nextCursor}

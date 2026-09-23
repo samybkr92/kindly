@@ -14,6 +14,7 @@ import { LIMITS, type ThemePreset } from '@/lib/validation/schemas';
 import { ThemePicker } from '@/components/ThemePicker';
 import { MediaUploader } from '@/components/MediaUploader';
 import { AboutEditor } from '@/components/about/AboutEditor';
+import { Segmented } from '@/components/ui/Segmented';
 import {
   Avatar, Banner, Button, Card, Empty, Field, Input, SubmitButton, Textarea,
 } from '@/components/ui/primitives';
@@ -49,21 +50,7 @@ export function SettingsClient({
 
   return (
     <>
-      <div role="tablist" className="k-no-scrollbar flex gap-1 overflow-x-auto border-b border-line">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm ${
-              tab === t.id ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Segmented label="Settings sections" value={tab} onChange={setTab} options={tabs} />
 
       <div className="mt-5">
         {tab === 'profile' && <ProfileTab profile={profile} />}
