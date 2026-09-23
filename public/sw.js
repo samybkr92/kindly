@@ -4,24 +4,38 @@
  * Hand-written rather than generated, because the caching rules here are a
  * product decision as much as a performance one.
  *
- * What it caches: static assets, so an installed kindly opens instantly and
- * survives a dropped connection.
+ * What it caches — an ALLOWLIST, nothing else:
+ *   - /_next/static/*  (content-hashed build files: a new build gets new names)
+ *   - /icons/*, the manifest, and the /offline page
+ * so an installed kindly opens instantly and survives a dropped connection.
  *
- * What it deliberately does NOT cache:
- *   - any /api/ request, including the SSE message stream
- *   - any HTML document
- * Both are per-viewer and authorisation-dependent. A cached page or API
- * response could be served to a different account on a shared device, or keep
- * showing content from someone who has since been blocked.
+ * Everything else goes straight to the network, untouched. That includes HTML
+ * documents, /api/*, and — the one v1 got wrong — the React Server Component
+ * payloads Next.js fetches on every in-app navigation (`/feed?_rsc=…`). Those
+ * are per-viewer pages in another format. v1 cached them cache-first, so
+ * tapping around served stale feeds, deleted posts and old settings, broke
+ * navigation after a deploy, and kept one account's pages in the cache of a
+ * shared device.
  */
 
-const VERSION = 'kindly-v1';
+// Bumped from v1: activating this version deletes the v1 cache, which holds
+// those per-viewer payloads.
+const VERSION = 'kindly-v2';
 const SHELL = [
   '/offline',
   '/icons/kindly-icon.svg',
   '/icons/kindly-mark.svg',
   '/manifest.webmanifest',
 ];
+
+function isCacheable(url) {
+  return (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/icons/') ||
+    url.pathname === '/manifest.webmanifest' ||
+    url.pathname === '/offline'
+  );
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -45,16 +59,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-
-  // Same-origin only. Never touch Spotify embeds or the media bucket.
+  // Same-origin only. Never touch Spotify embeds or anything third-party.
   if (url.origin !== self.location.origin) return;
-
-  // Authorisation-dependent: must always hit the network.
-  if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
     // Network-first, falling back to an offline page — never to a cached
@@ -66,6 +75,9 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  // Not on the allowlist (pages, RSC payloads, /api, media): leave it alone.
+  if (!isCacheable(url) || url.searchParams.has('_rsc') || request.headers.get('RSC')) return;
 
   // Static assets: cache-first, refreshed in the background.
   event.respondWith(

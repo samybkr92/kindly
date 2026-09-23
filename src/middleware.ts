@@ -24,8 +24,32 @@ const PUBLIC_PREFIXES = [
   '/api/media',
 ];
 
+// The one production address. Vercel also answers on
+// kindly-<team>.vercel.app, the git-branch alias and every per-deployment URL,
+// but the session cookie and AUTH_URL belong to this host: signing in anywhere
+// else set the cookie on the wrong domain and bounced back to /login.
+const CANONICAL_HOST = (() => {
+  try {
+    return process.env.AUTH_URL ? new URL(process.env.AUTH_URL).host : null;
+  } catch {
+    return null;
+  }
+})();
+
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+
+  const host = req.headers.get('host');
+  if (
+    process.env.VERCEL_ENV === 'production' &&
+    CANONICAL_HOST &&
+    host &&
+    host !== CANONICAL_HOST
+  ) {
+    const url = new URL(pathname + req.nextUrl.search, `https://${CANONICAL_HOST}`);
+    return NextResponse.redirect(url, 308);
+  }
+
   const signedIn = Boolean(req.auth?.user);
 
   const isPublic =
