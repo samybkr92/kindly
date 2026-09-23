@@ -6,10 +6,12 @@
  * with enough real content (actual image bytes in GridFS, not placeholder
  * URLs) to see the feed, grids, boards, timelines and counts working.
  *
- *   npm run db:seed
+ *   npm run db:seed -- --wipe-all-content
  *
- * Re-runnable: it clears previously seeded content first, so running it twice
- * does not pile up duplicates. It never touches users or auth.
+ * DESTRUCTIVE: it first deletes EVERY post, like, repost, comment, story,
+ * board, timeline entry and follow — not just seeded ones — so it is for an
+ * empty development database only, and refuses to run without the flag. It
+ * never touches users, profiles or auth. Never call it from a deploy.
  */
 import { config as loadEnv } from 'dotenv';
 import { MongoClient, ObjectId, GridFSBucket, type Db } from 'mongodb';
@@ -130,6 +132,16 @@ async function storePng(db: Db, name: string, ownerId: ObjectId, kind: string) {
 const ago = (mins: number) => new Date(Date.now() - mins * 60_000);
 
 async function main() {
+  if (!process.argv.includes('--wipe-all-content')) {
+    console.error(
+      'Refusing to seed: this deletes every post, like, repost, comment, story,\n' +
+      'board, timeline entry and follow in the database, then adds demo content.\n' +
+      'It is for an empty development database only. If that is really what you\n' +
+      'want: npm run db:seed -- --wipe-all-content'
+    );
+    process.exit(1);
+  }
+
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     console.error('MONGODB_URI is not set.');

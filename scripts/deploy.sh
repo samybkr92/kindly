@@ -52,8 +52,11 @@ c.connect()
 bold "2/6  Creating collections, validators and indexes"
 npm run --silent db:bootstrap
 
-bold "3/6  Seeding demo content"
-npm run --silent db:seed || echo "      no profiles yet — sign up on the live site, then run: npm run db:seed"
+# Deliberately nothing here. The demo seed clears every post, follow, story,
+# board and timeline entry before inserting its own, so running it on deploy
+# erased real users' content each time. Seeding is manual-only now, and the
+# seed script itself refuses to run without an explicit flag.
+bold "3/6  Content: left untouched (demo seeding is manual only)"
 
 # ---------------------------------------------------------------------------
 # 4. Vercel environment
