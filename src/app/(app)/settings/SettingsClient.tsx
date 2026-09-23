@@ -49,7 +49,7 @@ export function SettingsClient({
 
   return (
     <>
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" className="k-no-scrollbar flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map((t) => (
           <button
             key={t.id}

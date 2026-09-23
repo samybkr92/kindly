@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MediaItem } from '@/lib/db/types';
 
 /**
@@ -102,12 +102,32 @@ export function MediaCarousel({
 }
 
 function Slide({ item, alt, fit }: { item: MediaItem; alt: string; fit: 'natural' | 'cover' }) {
-  const cls = fit === 'natural' ? 'max-h-[75vh] w-full object-cover' : 'h-full w-full object-cover';
+  // A single photo has no known shape until it loads. Hold a square's worth
+  // of space meanwhile so the card does not jump from nothing to full height
+  // — and check `complete` after hydration, for images that beat React to it.
+  const img = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (img.current?.complete) setLoaded(true);
+  }, []);
+
+  const cls =
+    fit === 'natural'
+      ? `max-h-[75vh] w-full object-cover ${loaded ? '' : 'aspect-square'}`
+      : 'h-full w-full object-cover';
   return item.type === 'video' ? (
     <video src={item.url} className={cls} controls playsInline preload="metadata" />
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={item.url} alt={alt} className={cls} loading="lazy" draggable={false} />
+    <img
+      ref={img}
+      src={item.url}
+      alt={alt}
+      className={cls}
+      loading="lazy"
+      draggable={false}
+      onLoad={() => setLoaded(true)}
+    />
   );
 }
 

@@ -7,7 +7,7 @@ import type { ProfileMini } from '@/lib/db/dto';
 import { createStoryAction } from '@/app/actions/posts';
 import { uploadMedia, UploadError } from '@/lib/media/upload-client';
 import { Avatar } from './ui/primitives';
-import { CloseIcon, PlusIcon } from './ui/icons';
+import { CloseIcon } from './ui/icons';
 
 /**
  * Stories as a horizontal rail, Instagram's shape.
@@ -84,7 +84,10 @@ export function StoryRail({ rings, viewer }: { rings: StoryRing[]; viewer: Profi
               className="absolute -bottom-0.5 -right-0.5 flex h-[22px] w-[22px] items-center justify-center
                          rounded-full border-2 border-bg bg-accent text-white active:scale-90"
             >
-              <PlusIcon size={13} />
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   strokeWidth="3.2" strokeLinecap="round" aria-hidden>
+                <path d="M12 5v14M5 12h14" />
+              </svg>
             </button>
           </span>
           <span className="w-full truncate text-center text-[11px] text-muted">Your story</span>

@@ -3,6 +3,7 @@ import { getSessionUserId } from '@/lib/auth/session';
 import { getPost, listComments } from '@/lib/db/repositories/posts';
 import { toObjectId } from '@/lib/db/dto';
 import { PostCard } from '@/components/PostCard';
+import { TopBar } from '@/components/TopBar';
 import { CommentSection } from './CommentSection';
 
 export const dynamic = 'force-dynamic';
@@ -29,12 +30,15 @@ export default async function PostPage({ params }: { params: { postId: string } 
   const comments = await listComments(id, viewerId);
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-5">
+    <>
+    <TopBar title="Post" />
+    <main className="mx-auto w-full max-w-xl px-4 py-5 sm:pt-8">
       <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} linkMedia={false} />
 
       <div className="mt-6">
         <CommentSection postId={post.id} initial={comments} signedIn={Boolean(viewerId)} />
       </div>
     </main>
+    </>
   );
 }
