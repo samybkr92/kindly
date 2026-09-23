@@ -36,7 +36,7 @@ export default async function ConversationPage({
   ]);
 
   return (
-    <main className="mx-auto flex h-dvh w-full max-w-xl flex-col">
+    <main className="k-enter mx-auto flex h-dvh w-full max-w-xl flex-col">
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <Link
           href="/messages"

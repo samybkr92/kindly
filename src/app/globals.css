@@ -95,7 +95,9 @@ body {
   font-family: var(--k-font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.005em;
+  /* Jakarta is spaced for text at its native tracking; tightening it (as
+     Inter needed) cramps the rounder letterforms. */
+  letter-spacing: 0;
 }
 
 /* Mobile-first: this is installed to a home screen far more often than it is
@@ -108,8 +110,13 @@ body {
 }
 
 .font-display {
-  font-weight: 600;
-  letter-spacing: -0.021em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+h1.font-display,
+h2.font-display {
+  letter-spacing: -0.03em;
 }
 
 /* Loading placeholders: a slow sheen across the ground colour, so a skeleton
@@ -182,58 +189,119 @@ body {
 /* ===========================================================================
    Launch animation (src/app/Splash.tsx)
 
-   The mark is drawn rather than faded in: each path is dashed with its own
-   length, then the offset is animated to zero, so the strokes appear in the
-   order a hand would write them. pathLength is not set, so the dash values are
-   deliberately larger than the real path length — an over-long dash still
-   resolves to a fully drawn stroke, and avoids hard-coding measurements that
-   would break if the glyph is ever redrawn.
+   Transform, opacity and filter only — all compositor-friendly, so it stays
+   at 60fps on a cheap phone. The mark's spring is a keyframed overshoot
+   (0.72 → 1.045 → 0.99 → 1) because a single cubic-bezier cannot settle.
    =========================================================================== */
 
+.k-splash-glow {
+  position: absolute;
+  width: 440px;
+  height: 440px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(233 128 92 / 0.34),
+    rgb(233 128 92 / 0.1) 55%,
+    transparent 100%
+  );
+  filter: blur(12px);
+  animation:
+    k-glow-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    k-glow-breathe 2600ms ease-in-out 1100ms infinite;
+}
+
 .k-splash-mark {
-  animation: k-mark-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: k-mark-in 950ms cubic-bezier(0.2, 0.9, 0.3, 1) 120ms both;
+  will-change: transform, opacity, filter;
 }
 
-.k-stroke {
-  stroke-dasharray: 90;
-  stroke-dashoffset: 90;
-  animation: k-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+.k-splash-letter {
+  display: inline-block;
+  animation: k-letter-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.k-stroke-1 { animation-delay: 220ms; }
-.k-stroke-2 { animation-delay: 700ms; }
-
-.k-splash-word {
-  animation: k-word-in 600ms cubic-bezier(0.22, 1, 0.36, 1) 1350ms both;
+/* The zoom-through exit: the stage scales past the viewer and dissolves, the
+   way iOS opens an app, while the black ground fades into the app's own. */
+.k-splash-leaving .k-splash-stage {
+  animation: k-stage-out 480ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-@keyframes k-draw {
-  to { stroke-dashoffset: 0; }
+.k-splash-leaving .k-splash-glow {
+  animation: k-glow-out 480ms ease-in forwards;
 }
 
-@keyframes k-mark-in {
-  from { opacity: 0; transform: scale(0.88); }
+.k-splash-leaving {
+  animation: k-ground-out 480ms ease-in 120ms forwards;
+}
+
+@keyframes k-glow-in {
+  from { opacity: 0; transform: scale(0.4); }
   to   { opacity: 1; transform: scale(1); }
 }
 
-@keyframes k-word-in {
-  from { opacity: 0; transform: translateY(6px); }
+@keyframes k-glow-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.08); opacity: 0.8; }
+}
+
+@keyframes k-mark-in {
+  0%   { opacity: 0; transform: scale(0.72) rotate(-6deg); filter: blur(10px); }
+  55%  { opacity: 1; transform: scale(1.045) rotate(1deg); filter: blur(0); }
+  78%  { transform: scale(0.99) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); filter: blur(0); }
+}
+
+@keyframes k-letter-in {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes k-stage-out {
+  to { opacity: 0; transform: scale(1.35); filter: blur(8px); }
+}
+
+@keyframes k-glow-out {
+  to { opacity: 0; transform: scale(1.6); }
+}
+
+@keyframes k-ground-out {
+  to { opacity: 0; }
+}
+
+/* No motion: a still, finished frame. The redirect still fires on time, so
+   nobody is held on a screen they cannot see progress on. */
+@media (prefers-reduced-motion: reduce) {
+  .k-splash-glow,
+  .k-splash-mark,
+  .k-splash-letter,
+  .k-splash-leaving,
+  .k-splash-leaving .k-splash-stage,
+  .k-splash-leaving .k-splash-glow {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Page entrance (src/app/(app)/template.tsx): each screen arrives with a short
+   rise instead of snapping in, which is most of what makes navigation feel
+   smooth rather than abrupt. Short enough never to feel like waiting. */
+.k-enter {
+  /* backwards, not both: a transform left on the element after the animation
+     would make it the containing block for position:fixed overlays inside it
+     (story viewer, dialogs), pinning them to the page instead of the screen. */
+  animation: k-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes k-enter {
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* No motion: show the finished mark immediately. The redirect still fires on
-   time, so nobody is held on a screen they cannot see progress on. */
 @media (prefers-reduced-motion: reduce) {
-  .k-splash-mark,
-  .k-splash-word {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-  .k-stroke {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
+  .k-enter { animation: none; }
 }
 
 /* A like should feel like it registered. Scale only — no colour flash, which

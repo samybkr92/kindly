@@ -44,7 +44,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
   return (
     <div data-theme={profile.themePreset} className="min-h-dvh bg-bg text-ink">
-      <main className="mx-auto w-full max-w-2xl pb-16">
+      <main className="k-enter mx-auto w-full max-w-2xl pb-16">
         <div className="h-36 w-full bg-ink/10 sm:h-48">
           {profile.bannerUrl && (
             // eslint-disable-next-line @next/next/no-img-element

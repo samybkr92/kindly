@@ -32,7 +32,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
   return (
     <>
     <TopBar title="Post" />
-    <main className="mx-auto w-full max-w-xl px-4 py-5 sm:pt-8">
+    <main className="k-enter mx-auto w-full max-w-xl px-4 py-5 sm:pt-8">
       <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} linkMedia={false} />
 
       <div className="mt-6">

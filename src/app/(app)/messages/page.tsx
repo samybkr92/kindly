@@ -17,7 +17,7 @@ export default async function MessagesPage() {
   return (
     <>
       <TopBar title="Messages" />
-      <main className="mx-auto w-full max-w-xl px-4 pb-8 pt-4">
+      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-8 pt-4">
       <h1 className="hidden font-display text-2xl text-ink sm:block">Messages</h1>
 
       {conversations.length === 0 ? (

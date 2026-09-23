@@ -8,7 +8,7 @@
  */
 export default function Loading() {
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-10 pt-4 sm:pt-8" aria-busy="true" aria-label="Loading">
+    <div className="k-enter mx-auto w-full max-w-xl px-4 pb-10 pt-4 sm:pt-8" aria-busy="true" aria-label="Loading">
       <div className="flex gap-4 pb-4">
         {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="flex flex-col items-center gap-1.5">

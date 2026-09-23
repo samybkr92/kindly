@@ -32,7 +32,7 @@ export default async function SettingsPage({
   return (
     <>
       <TopBar title="Settings" />
-      <main className="mx-auto w-full max-w-xl px-4 pb-8 pt-4">
+      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-8 pt-4">
       <h1 className="hidden font-display text-2xl text-ink sm:block">Settings</h1>
       <div className="mt-5">
         <SettingsClient

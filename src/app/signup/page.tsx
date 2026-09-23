@@ -6,7 +6,7 @@ export const metadata = { title: 'Create an account' };
 
 export default function SignupPage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-16">
+    <main className="k-enter mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-16">
       <Link href="/" className="flex items-center gap-2.5">
         <KindlyTile size={40} />
         <span className="font-display text-2xl font-medium tracking-tight text-ink">kindly</span>

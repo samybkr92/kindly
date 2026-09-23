@@ -1,21 +1,22 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { PWARegister } from '@/components/PWARegister';
 import './globals.css';
 
 /**
- * Typography.
+ * Typography: Plus Jakarta Sans, one family throughout.
  *
- * One family, used properly. An earlier pass paired a display serif with a
- * grotesque, but the serif landed on form labels, nav items and usernames —
- * places where it reads as a mistake rather than a choice. A serif earns its
- * place on a heading someone actually reads; it has no business on UI chrome.
+ * Inter was clean but anonymous — the default of half the web, so the app had
+ * no voice of its own. Jakarta keeps a grotesque's clarity at UI sizes (open
+ * apertures, a generous x-height) but its rounder, slightly geometric shapes
+ * and confident bolds give headings and the wordmark character. Serifs were
+ * tried and rejected earlier; this stays sans everywhere.
  *
- * Hierarchy is carried by weight, size and tracking instead of a second face.
- * next/font self-hosts it at build time: no runtime request to Google, no
- * layout shift, and nothing for a visitor's browser to leak to a third party.
+ * Hierarchy is carried by weight, size and tracking, not a second face. It is
+ * a variable font, so every weight from 400 to 800 costs one file. next/font
+ * self-hosts it at build time: no runtime request to Google, no layout shift.
  */
-const sans = Inter({
+const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--k-font-sans',
   display: 'swap',

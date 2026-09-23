@@ -16,7 +16,7 @@ export default async function OnboardingPage() {
   if (existing) redirect(`/u/${existing.username}`);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-8 px-6 py-12">
+    <main className="k-enter mx-auto flex min-h-dvh max-w-lg flex-col gap-8 px-6 py-12">
       <div className="flex items-center gap-2.5">
         <KindlyTile size={36} />
         <span className="font-display text-xl font-medium tracking-tight text-ink">kindly</span>

@@ -34,7 +34,7 @@ export default async function ExplorePage({
     <>
       <TopBar title="Explore" />
       {/* Wider than the feed: a masonry grid needs room for columns. */}
-      <main className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pt-8">
+      <main className="k-enter mx-auto w-full max-w-4xl px-4 pb-10 pt-4 sm:px-6 sm:pt-8">
       <h1 className="hidden font-display text-[26px] text-ink sm:block">Explore</h1>
 
       <form action="/explore" role="search" className="relative mt-4 max-w-xl">

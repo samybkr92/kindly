@@ -15,7 +15,7 @@ export const metadata = {
  */
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-12">
+    <main className="k-enter mx-auto w-full max-w-2xl px-6 py-12">
       <Link href="/" className="inline-flex items-center gap-2.5">
         <KindlyTile size={34} />
         <span className="font-display text-xl font-medium tracking-tight text-ink">kindly</span>
