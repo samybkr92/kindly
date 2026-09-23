@@ -11,6 +11,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# The one public address. Auth cookies, AUTH_URL and the canonical-host
+# redirect in middleware all hang off it, so it is fixed here rather than
+# guessed from whatever `vercel alias ls` happens to list first.
+PROD_DOMAIN="${PROD_DOMAIN:-kindly-social.vercel.app}"
+PROD_URL="https://$PROD_DOMAIN"
+
 bold() { printf '\033[1m%s\033[0m\n' "$1"; }
 fail() { printf '\033[31m%s\033[0m\n' "$1" >&2; exit 1; }
 
@@ -70,6 +76,11 @@ set_env() {
 set_env MONGODB_URI "$MONGODB_URI"
 set_env MONGODB_DB  "$MONGODB_DB"
 
+# Set BEFORE the build: NEXT_PUBLIC_* is inlined at build time, and each
+# deployment keeps the env it was built with.
+set_env AUTH_URL "$PROD_URL"
+set_env NEXT_PUBLIC_SITE_URL "$PROD_URL"
+
 # AUTH_SECRET is generated once. Regenerating it signs everybody out.
 if ! vercel env ls production 2>/dev/null | grep -q AUTH_SECRET; then
   set_env AUTH_SECRET "$(openssl rand -base64 32)"
@@ -79,22 +90,16 @@ fi
 # 5. Deploy
 # ---------------------------------------------------------------------------
 bold "5/6  Building and deploying"
+vercel domains add "$PROD_DOMAIN" kindly >/dev/null 2>&1 || true
 DEPLOY_URL="$(vercel deploy --prod --yes 2>&1 | tee /dev/stderr | grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' | tail -1)"
 [ -n "$DEPLOY_URL" ] || fail "Deploy finished but no URL was returned — check the output above."
 
 # ---------------------------------------------------------------------------
-# 6. Point auth at the real origin, then redeploy so it takes effect
+# 6. Check the public address answers
 # ---------------------------------------------------------------------------
-# Auth callbacks must point at the STABLE alias, not the one-off deployment
-# URL — that changes on every deploy, so a sign-in started on the alias would
-# be redirected to a host the session cookie was never set for.
-PROD_URL="$(vercel alias ls 2>/dev/null | grep -oE '[a-z0-9-]+\.vercel\.app' | grep -v -- '-[a-z0-9]\{9,\}-' | head -1)"
-[ -n "$PROD_URL" ] && PROD_URL="https://$PROD_URL" || PROD_URL="$DEPLOY_URL"
-
-bold "6/6  Pointing auth at $PROD_URL"
-set_env AUTH_URL "$PROD_URL"
-set_env NEXT_PUBLIC_SITE_URL "$PROD_URL"
-vercel deploy --prod --yes >/dev/null 2>&1
+bold "6/6  Checking $PROD_URL"
+code="$(curl -s -o /dev/null -w '%{http_code}' "$PROD_URL/login" || true)"
+[ "$code" = "200" ] || fail "$PROD_URL/login answered $code — check the Domains tab of the Vercel project."
 
 echo ""
 bold "Live: $PROD_URL"
