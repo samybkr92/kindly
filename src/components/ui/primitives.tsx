@@ -126,7 +126,7 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-display"
+      className="k-avatar-fallback inline-flex shrink-0 items-center justify-center rounded-full font-display"
       style={{
         width: size,
         height: size,

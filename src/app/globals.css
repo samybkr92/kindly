@@ -102,6 +102,16 @@ html:has([data-app-theme]) body,
   background-attachment: fixed;
 }
 
+/* Photo-less avatars carry a per-person hue; true black has no hues, and
+   vintage prints everything in sepia. */
+[data-theme='dark'] .k-avatar-fallback {
+  filter: grayscale(1);
+}
+
+[data-theme='beige'] .k-avatar-fallback {
+  filter: sepia(0.7) saturate(0.8);
+}
+
 /* ---- Glass (grey) --------------------------------------------------------- */
 
 [data-theme='grey'] .k-card,
