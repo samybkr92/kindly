@@ -7,7 +7,8 @@ import { KindlyLogo } from './Logo';
  * way iOS large titles do — on a translucent bar that stays put as the page
  * scrolls under it.
  *
- * `brand` shows the flat logo instead of a title (the feed, Instagram-style);
+ * `brand` shows the flat logo instead of a title (the feed, Instagram-style)
+ * — phones only: wider screens already carry it at the top of the rail;
  * `back` adds a round back button; `action` sits at the right; `wide` matches
  * pages laid out wider than the feed column (Explore's grid).
  */
@@ -27,7 +28,7 @@ export function TopBar({
 }) {
   return (
     <header
-      className="k-bar sticky top-0 z-30"
+      className={`k-bar sticky top-0 z-30 ${brand ? 'sm:hidden' : ''}`}
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div

@@ -18,12 +18,12 @@
  * shared device.
  */
 
-// Bumped from v1: activating this version deletes the v1 cache, which holds
-// those per-viewer payloads.
-const VERSION = 'kindly-v2';
+// Bumping the version deletes every older cache on activation: v1's
+// per-viewer payloads, and v2's stale copies of earlier icons.
+const VERSION = 'kindly-v3';
 const SHELL = [
   '/offline',
-  '/icons/kindly-icon.svg',
+  '/icons/kindly-swirl.svg',
   '/icons/kindly-mark.svg',
   '/manifest.webmanifest',
 ];

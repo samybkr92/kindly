@@ -11,13 +11,13 @@
   "categories": ["social", "lifestyle", "photo"],
   "icons": [
     {
-      "src": "/icons/kindly-icon.svg",
+      "src": "/icons/kindly-swirl.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/icons/kindly-icon-maskable.svg",
+      "src": "/icons/kindly-swirl-maskable.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"

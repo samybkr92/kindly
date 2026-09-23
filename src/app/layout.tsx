@@ -37,8 +37,8 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
   },
   icons: {
-    icon: [{ url: '/icons/kindly-icon.svg', type: 'image/svg+xml' }],
-    apple: [{ url: '/icons/kindly-icon.svg' }],
+    icon: [{ url: '/icons/kindly-swirl.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/icons/kindly-swirl.svg' }],
   },
   // A public profile grid is worth indexing; nothing behind auth is reachable
   // to a crawler anyway.
