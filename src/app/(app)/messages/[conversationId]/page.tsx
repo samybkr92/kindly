@@ -37,7 +37,7 @@ export default async function ConversationPage({
   ]);
 
   return (
-    <main className="k-enter fixed inset-0 z-30 mx-auto flex w-full max-w-xl flex-col bg-bg">
+    <main className="k-enter fixed inset-0 z-30 mx-auto flex w-full max-w-xl flex-col bg-bg sm:left-[92px]">
       <header
         className="k-bar flex items-center gap-3 border-b border-line px-4 pb-3"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}

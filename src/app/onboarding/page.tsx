@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getSessionUserId } from '@/lib/auth/session';
 import { getOwnProfile } from '@/lib/db/repositories/profiles';
-import { KindlyTile } from '@/components/Logo';
+import { KindlyGlyph } from '@/components/Logo';
 import { OnboardingForm } from './OnboardingForm';
 
 export const metadata = { title: 'Set up your profile' };
@@ -18,7 +18,7 @@ export default async function OnboardingPage() {
   return (
     <main className="k-enter mx-auto flex min-h-dvh max-w-lg flex-col gap-8 px-6 py-12">
       <div className="flex items-center gap-2.5">
-        <KindlyTile size={36} />
+        <KindlyGlyph size={30} className="text-ink" />
         <span className="font-display text-xl font-medium tracking-tight text-ink">kindly</span>
       </div>
 

@@ -15,6 +15,7 @@ import { ThemePicker } from '@/components/ThemePicker';
 import { MediaUploader } from '@/components/MediaUploader';
 import { AboutEditor } from '@/components/about/AboutEditor';
 import { Segmented } from '@/components/ui/Segmented';
+import { paintShell } from '@/components/ModeSwitch';
 import {
   Avatar, Banner, Button, Card, Empty, Field, Input, SubmitButton, Textarea,
 } from '@/components/ui/primitives';
@@ -61,14 +62,6 @@ export function SettingsClient({
       </div>
     </>
   );
-}
-
-/** Repaints the app shell (and, through globals.css, <html>) in a mode. */
-function paintShell(preset: ThemePreset) {
-  const shell = document.querySelector<HTMLElement>('[data-app-theme]');
-  if (!shell) return;
-  shell.dataset.theme = preset;
-  shell.dataset.appTheme = preset;
 }
 
 function ProfileTab({ profile }: { profile: PublicProfile }) {

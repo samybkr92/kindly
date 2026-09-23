@@ -7,7 +7,7 @@ import { listAchievements, listBoards } from '@/lib/db/repositories/boards';
 import { isFollowing } from '@/lib/db/repositories/social';
 import { toObjectId } from '@/lib/db/dto';
 import { Avatar } from '@/components/ui/primitives';
-import { SettingsIcon } from '@/components/ui/icons';
+import { SlidersIcon } from '@/components/ui/icons';
 import { BackButton } from '@/components/BackButton';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileActions } from './ProfileActions';
@@ -85,7 +85,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
         >
           {isSelf ? (
             <Link href="/settings" aria-label="Settings" className={`${chip} w-10 justify-center`}>
-              <SettingsIcon size={19} />
+              <SlidersIcon size={19} />
             </Link>
           ) : (
             <BackButton fallback={viewerId ? '/feed' : '/explore'} className="k-chip-photo" />

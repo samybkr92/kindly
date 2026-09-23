@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { KindlyTile } from '@/components/Logo';
+import { KindlyGlyph } from '@/components/Logo';
 
 export const metadata = {
   title: 'Privacy',
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
   return (
     <main className="k-enter mx-auto w-full max-w-2xl px-6 py-12">
       <Link href="/" className="inline-flex items-center gap-2.5">
-        <KindlyTile size={34} />
+        <KindlyGlyph size={28} className="text-ink" />
         <span className="font-display text-xl font-medium tracking-tight text-ink">kindly</span>
       </Link>
 

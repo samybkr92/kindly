@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { verifyEmailAction } from '@/app/actions/auth';
-import { KindlyTile } from '@/components/Logo';
+import { KindlyGlyph } from '@/components/Logo';
 import { Banner, Button } from '@/components/ui/primitives';
 
 export const metadata = { title: 'Confirm your email' };
@@ -17,7 +17,7 @@ export default async function VerifyPage({
   return (
     <main className="k-enter mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-16">
       <Link href="/" className="flex items-center gap-2.5">
-        <KindlyTile size={40} />
+        <KindlyGlyph size={34} className="text-ink" />
         <span className="font-display text-2xl font-medium tracking-tight text-ink">kindly</span>
       </Link>
 

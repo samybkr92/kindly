@@ -1,4 +1,4 @@
-import { KindlyTile } from '@/components/Logo';
+import { KindlyGlyph } from '@/components/Logo';
 
 export const metadata = { title: 'Offline' };
 
@@ -10,7 +10,7 @@ export const metadata = { title: 'Offline' };
 export default function OfflinePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-5 px-6 text-center">
-      <KindlyTile size={52} />
+      <KindlyGlyph size={46} className="text-ink" />
       <div>
         <h1 className="font-display text-xl text-ink">You&rsquo;re offline</h1>
         <p className="mt-1.5 text-sm text-muted">

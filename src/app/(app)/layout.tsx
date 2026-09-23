@@ -46,12 +46,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // this as the viewer's own mode (not a profile shown in its owner's), and
     // globals.css lifts it to <html> so overscroll and scrollbars match too.
     //
-    // One column at every width; navigation is the floating dock, so pages
-    // carry bottom padding to scroll clear of it.
+    // One column at every width. Navigation floats — a bottom dock on phones,
+    // a left rail wider — so pages carry padding to stay clear of it.
     <div
       data-theme={profile.themePreset}
       data-app-theme={profile.themePreset}
-      className="min-h-dvh bg-bg pb-32 text-ink"
+      className="min-h-dvh bg-bg pb-32 text-ink sm:pb-12 sm:pl-[92px]"
     >
       {needsVerify && account && <VerifyBanner email={account.email} />}
       {children}
@@ -60,6 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         avatarUrl={profile.avatarUrl}
         displayName={profile.displayName}
         unread={unread}
+        mode={profile.themePreset}
       />
     </div>
   );

@@ -185,3 +185,39 @@ export function PlayIcon({ filled = true, ...p }: IconProps) {
     </Svg>
   );
 }
+
+export function MoonIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M19.6 14.6A8 8 0 0 1 9.4 4.4a8 8 0 1 0 10.2 10.2Z" />
+    </Svg>
+  );
+}
+
+export function SunIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="12" r="3.8" />
+      <path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5" />
+    </Svg>
+  );
+}
+
+export function DropletIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3.2s-6.4 6.9-6.4 11.2a6.4 6.4 0 0 0 12.8 0C18.4 10.1 12 3.2 12 3.2Z" />
+      <path d="M9.2 15.2a2.9 2.9 0 0 0 2.6 2.6" />
+    </Svg>
+  );
+}
+
+export function SlidersIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 7h9.5M17.5 7H20M4 17h2.5M10.5 17H20" />
+      <circle cx="15.5" cy="7" r="2" />
+      <circle cx="8.5" cy="17" r="2" />
+    </Svg>
+  );
+}

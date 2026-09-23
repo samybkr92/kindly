@@ -75,6 +75,19 @@ type MarkProps = {
   className?: string;
 };
 
+/**
+ * The swirl flat, in currentColor, cropped to its own bounds — how the logo
+ * appears inside the app, Instagram-style: no tile, no glass, just the mark
+ * in the mode's ink. (The glass tile is the home-screen icon only.)
+ */
+export function KindlyGlyph({ size = 28, className }: MarkProps) {
+  return (
+    <svg width={size} height={size} viewBox="15 15 70 70" className={className} role="img" aria-label="kindly">
+      <path d={MOTIF_PATH} fill="currentColor" />
+    </svg>
+  );
+}
+
 /** The glass swirl alone — for the launch screen. */
 export function KindlyMark({ size = 32, className }: MarkProps) {
   const ids = useIds();
@@ -126,14 +139,14 @@ export function KindlyTile({ size = 40, className }: MarkProps) {
 }
 
 /**
- * Tile + wordmark lockup. The wordmark is live text so it stays crisp and
- * remains readable by screen readers.
+ * Glyph + wordmark lockup, flat in currentColor. The wordmark is live text so
+ * it stays crisp and remains readable by screen readers.
  */
-export function KindlyLogo({ size = 32, className }: MarkProps) {
+export function KindlyLogo({ size = 30, className }: MarkProps) {
   return (
     <span className={`inline-flex items-center gap-2 ${className ?? ''}`}>
-      <KindlyTile size={size} />
-      <span className="font-display font-bold tracking-tight" style={{ fontSize: size * 0.72 }}>
+      <KindlyGlyph size={size} />
+      <span className="font-extrabold leading-none tracking-[-0.045em]" style={{ fontSize: size * 0.95 }}>
         kindly
       </span>
     </span>

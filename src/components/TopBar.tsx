@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { BackIcon } from './ui/icons';
+import { KindlyLogo } from './Logo';
 
 /**
  * Page header, every width: a big, heavy title — the page names itself the
  * way iOS large titles do — on a translucent bar that stays put as the page
- * scrolls under it. The dock carries the logo, so the header doesn't.
+ * scrolls under it.
  *
+ * `brand` shows the flat logo instead of a title (the feed, Instagram-style);
  * `back` adds a round back button; `action` sits at the right; `wide` matches
  * pages laid out wider than the feed column (Explore's grid).
  */
@@ -14,11 +16,14 @@ export function TopBar({
   action,
   back,
   wide = false,
+  brand = false,
 }: {
   title?: string;
   action?: React.ReactNode;
   back?: string;
   wide?: boolean;
+  /** The feed's header: the logo itself instead of a title. */
+  brand?: boolean;
 }) {
   return (
     <header
@@ -40,9 +45,15 @@ export function TopBar({
             <BackIcon size={20} />
           </Link>
         )}
-        <h1 className="min-w-0 truncate text-[30px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[34px]">
-          {title}
-        </h1>
+        {brand ? (
+          <h1 className="text-ink">
+            <KindlyLogo size={30} />
+          </h1>
+        ) : (
+          <h1 className="min-w-0 truncate text-[30px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[34px]">
+            {title}
+          </h1>
+        )}
         {action && <div className="ml-auto flex shrink-0 items-center gap-2">{action}</div>}
       </div>
     </header>

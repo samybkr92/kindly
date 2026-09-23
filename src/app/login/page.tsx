@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { KindlyTile } from '@/components/Logo';
+import { KindlyGlyph } from '@/components/Logo';
 import { LoginForm } from './LoginForm';
 
 export const metadata = { title: 'Sign in' };
@@ -12,7 +12,7 @@ export default function LoginPage({
   return (
     <main className="k-enter mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-16">
       <Link href="/" className="flex items-center gap-2.5">
-        <KindlyTile size={40} />
+        <KindlyGlyph size={34} className="text-ink" />
         <span className="font-display text-2xl font-medium tracking-tight text-ink">kindly</span>
       </Link>
 

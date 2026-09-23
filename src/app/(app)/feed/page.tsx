@@ -29,7 +29,7 @@ export default async function FeedPage() {
 
   return (
     <>
-      <TopBar />
+      <TopBar brand />
       <main className="k-enter mx-auto w-full max-w-xl px-4 pb-10 pt-2">
         <h1 className="sr-only">Your feed</h1>
 
