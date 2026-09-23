@@ -12,7 +12,8 @@ const WORD = 'kindly';
  * Launch animation, in the shape of Instagram's and Facebook's: black ground,
  * the mark centre stage, then straight into the app.
  *
- *   0ms     a warm glow blooms behind where the mark will be
+ * Black and white only — no glow, no tint, no accent colour.
+ *
  *   120ms   the mark springs in — from small and out of focus to sharp, with a
  *           slight overshoot so it lands rather than just appears
  *   620ms   "kindly" rises in a letter at a time
@@ -60,8 +61,6 @@ export function Splash({ next }: { next: string }) {
                   ${leaving ? 'k-splash-leaving' : ''}`}
       aria-label="kindly"
     >
-      <div aria-hidden className="k-splash-glow" />
-
       <div className="k-splash-stage relative flex flex-col items-center">
         <svg
           width="104"
@@ -71,14 +70,14 @@ export function Splash({ next }: { next: string }) {
           className="k-splash-mark"
           aria-hidden
         >
-          <g stroke="#F7F3EE" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round">
+          <g stroke="#FFFFFF" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M24.4 7.4C22.3 7.9 21.3 9.2 20.9 11.1C19.6 19.1 18.7 28.4 18.2 38.6" />
             <path d="M34.2 18.2C29 20.7 23.2 24.7 18.9 28.4C23.1 30.2 28.5 33.8 32.8 38.6" />
           </g>
         </svg>
 
         <span
-          className="mt-5 flex text-[30px] font-bold tracking-[-0.035em] text-[#F7F3EE]"
+          className="mt-5 flex text-[30px] font-bold tracking-[-0.035em] text-[#FFFFFF]"
           aria-hidden
         >
           {WORD.split('').map((ch, i) => (
