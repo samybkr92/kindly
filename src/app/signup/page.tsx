@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { KindlyGlyph } from '@/components/Logo';
+import { emailConfigured } from '@/lib/auth/mailer';
 import { SignupForm } from './SignupForm';
 
 export const metadata = { title: 'Create an account' };
@@ -19,7 +20,7 @@ export default function SignupPage() {
         </p>
       </div>
 
-      <SignupForm />
+      <SignupForm emailOn={emailConfigured()} />
 
       <p className="text-sm text-muted">
         Already here?{' '}

@@ -9,7 +9,7 @@ import { signIn, signOut } from '@/auth';
 import { users } from '@/lib/db/collections';
 import { emailSchema, hashPassword, passwordSchema } from '@/lib/auth/password';
 import { issueToken, consumeToken } from '@/lib/auth/tokens';
-import { sendMail, verificationEmail } from '@/lib/auth/mailer';
+import { resetEmail, sendMail, verificationEmail } from '@/lib/auth/mailer';
 import { clientIp, consumeRateLimit } from '@/lib/auth/rate-limit';
 import { guarded, ok, fail, type ActionResult } from './_result';
 
@@ -144,6 +144,64 @@ export async function resendVerificationAction(
       await sendMail(verificationEmail(user.email, `${siteUrl()}/verify?token=${token}`));
     }
     // Same answer either way.
+    return ok();
+  });
+}
+
+/**
+ * Emails a password-reset link. Same answer whether or not the address has an
+ * account, so the form cannot be used to find out who is registered.
+ */
+export async function requestPasswordResetAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  return guarded(async () => {
+    await consumeRateLimit('signup', clientIp(headers()));
+
+    const parsed = emailSchema.safeParse(formData.get('email'));
+    if (!parsed.success) return fail('Enter a valid email address.', 'email');
+
+    const col = await users();
+    const user = await col.findOne({ emailLower: parsed.data });
+    if (user) {
+      const token = await issueToken(user._id, 'reset');
+      await sendMail(resetEmail(user.email, `${siteUrl()}/reset?token=${token}`));
+    }
+    return ok();
+  });
+}
+
+/**
+ * Sets a new password from a reset link. The password is checked BEFORE the
+ * single-use token is consumed, so a too-short password doesn't burn the link.
+ * Following the link proves the person reads that inbox, so an unverified
+ * address becomes verified too.
+ */
+export async function resetPasswordAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  return guarded(async () => {
+    await consumeRateLimit('login', clientIp(headers()));
+
+    const password = passwordSchema.safeParse(formData.get('password'));
+    if (!password.success) return fail(password.error.errors[0].message, 'password');
+
+    const userId = await consumeToken(String(formData.get('token') ?? ''), 'reset');
+    if (!userId) return fail('That link has expired or already been used. Ask for a new one.');
+
+    const col = await users();
+    const now = new Date();
+    await col.updateOne({ _id: userId }, [
+      {
+        $set: {
+          passwordHash: await hashPassword(password.data),
+          emailVerified: { $ifNull: ['$emailVerified', now] },
+          updatedAt: now,
+        },
+      },
+    ]);
     return ok();
   });
 }

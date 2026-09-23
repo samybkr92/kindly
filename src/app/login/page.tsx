@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { KindlyGlyph } from '@/components/Logo';
+import { emailConfigured } from '@/lib/auth/mailer';
 import { LoginForm } from './LoginForm';
 
 export const metadata = { title: 'Sign in' };
@@ -22,6 +23,12 @@ export default function LoginPage({
       </div>
 
       <LoginForm next={searchParams.next ?? '/feed'} />
+
+      {emailConfigured() && (
+        <Link href="/forgot" className="-mt-4 text-sm text-muted underline-offset-2 hover:text-ink hover:underline">
+          Forgot password?
+        </Link>
+      )}
 
       <p className="text-sm text-muted">
         No account yet?{' '}

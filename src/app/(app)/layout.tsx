@@ -5,6 +5,7 @@ import { totalUnread } from '@/lib/db/repositories/messages';
 import { AppNav } from '@/components/AppNav';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { users } from '@/lib/db/collections';
+import { emailConfigured } from '@/lib/auth/mailer';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { _id: userId },
     { projection: { email: 1, emailVerified: 1 } }
   );
-  const needsVerify = Boolean(account && !account.emailVerified);
+  // Only nag when a confirmation email can actually be sent.
+  const needsVerify = emailConfigured() && Boolean(account && !account.emailVerified);
 
   return (
     // bg-bg is essential, not decoration: this wrapper carries the viewer's

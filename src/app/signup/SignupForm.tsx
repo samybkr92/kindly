@@ -1,11 +1,31 @@
 'use client';
 
+import Link from 'next/link';
 import { useFormState } from 'react-dom';
 import { signUpAction } from '@/app/actions/auth';
 import { Banner, Field, Input, SubmitButton } from '@/components/ui/primitives';
 
-export function SignupForm() {
+/**
+ * `emailOn` says whether the server can actually send mail. Without it the
+ * account still works — unverified accounts can sign in — so the success
+ * message points there instead of at an inbox that will stay empty.
+ */
+export function SignupForm({ emailOn }: { emailOn: boolean }) {
   const [state, formAction] = useFormState(signUpAction, null);
+
+  if (state?.ok && !emailOn) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Banner kind="success">Your account is ready.</Banner>
+        <Link
+          href="/login"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-sm font-medium text-bg"
+        >
+          Sign in
+        </Link>
+      </div>
+    );
+  }
 
   if (state?.ok) {
     return (
