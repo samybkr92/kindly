@@ -6,20 +6,9 @@ import type { PublicPost } from '@/lib/db/dto';
 import { toggleLikeAction, toggleRepostAction, deletePostAction } from '@/app/actions/posts';
 import { Avatar } from './ui/primitives';
 import { SpotifyEmbed } from './SpotifyEmbed';
+import { timeAgo } from '@/lib/format';
 import { MediaCarousel } from './MediaCarousel';
 import { CommentIcon, HeartIcon, MoreIcon, RepostIcon } from './ui/icons';
-
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d`;
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
 
 /**
  * A post in the feed. Likes and reposts are public in Kindly, so the counts are

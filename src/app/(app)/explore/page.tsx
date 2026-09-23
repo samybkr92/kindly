@@ -7,6 +7,8 @@ import { SearchIcon } from '@/components/ui/icons';
 import { ExploreClient } from './ExploreClient';
 
 import { TopBar } from '@/components/TopBar';
+import { SuggestionsStrip } from '@/components/SuggestionsStrip';
+import { suggestProfiles, trendingTags } from '@/lib/db/repositories/discover';
 
 export const metadata = { title: 'Explore' };
 export const dynamic = 'force-dynamic';
@@ -25,10 +27,15 @@ export default async function ExplorePage({
   const tag = searchParams.tag?.toLowerCase() ?? null;
   const q = searchParams.q?.trim() ?? '';
 
-  const [page, people] = await Promise.all([
+  const [page, people, trending, suggested] = await Promise.all([
     getExploreFeed(userId, tag),
     q ? searchProfiles(q, userId) : Promise.resolve([]),
+    trendingTags(12),
+    userId && !q && !tag ? suggestProfiles(userId, 10) : Promise.resolve([]),
   ]);
+  // What people are actually posting under, topped up with a few starters so
+  // a quiet week still offers something to tap.
+  const chips = [...new Set([...trending.map((t) => t.tag), ...SUGGESTED_TAGS])].slice(0, 14);
 
   return (
     <>
@@ -75,7 +82,7 @@ export default async function ExplorePage({
         >
           Everything
         </Link>
-        {SUGGESTED_TAGS.map((t) => (
+        {chips.map((t) => (
           <Link
             key={t}
             href={`/explore?tag=${encodeURIComponent(t)}`}
@@ -87,6 +94,8 @@ export default async function ExplorePage({
           </Link>
         ))}
       </div>
+
+      <SuggestionsStrip people={suggested} />
 
       <div className="mt-6">
         <ExploreClient

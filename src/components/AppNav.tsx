@@ -6,7 +6,7 @@ import type { ThemePreset } from '@/lib/validation/schemas';
 import { KindlyGlyph } from './Logo';
 import { ModeSwitch } from './ModeSwitch';
 import { Avatar } from './ui/primitives';
-import { HomeIcon, MessageIcon, SearchIcon, SlidersIcon } from './ui/icons';
+import { HeartIcon, HomeIcon, MessageIcon, SearchIcon, SlidersIcon } from './ui/icons';
 
 /**
  * Navigation, two shapes of the same thing.
@@ -43,6 +43,7 @@ function ItemIcon({ label, avatarUrl, displayName, on, size }: {
   if (label === 'Search') return <SearchIcon size={size} />;
   if (label === 'Create') return <PlusGlyph size={size} />;
   if (label === 'Inbox') return <MessageIcon size={size} />;
+  if (label === 'Activity') return <HeartIcon size={size} />;
   return (
     <span className={`block rounded-full ${on ? 'ring-2 ring-current' : ''}`}>
       <Avatar src={avatarUrl} name={displayName} size={size} />
@@ -62,12 +63,15 @@ export function AppNav({
   displayName,
   unread,
   mode,
+  activity,
 }: {
   username: string;
   avatarUrl: string | null;
   displayName: string;
   unread: number;
   mode: ThemePreset;
+  /** Something new in Activity since it was last opened. */
+  activity: boolean;
 }) {
   const pathname = usePathname();
   const own = `/u/${username}`;
@@ -81,11 +85,12 @@ export function AppNav({
   const create: Item = { href: '/compose', label: 'Create', match: ['/compose'] };
   const inbox: Item = { href: '/messages', label: 'Inbox', match: ['/messages'] };
   const you: Item = { href: own, label: 'You', match: [own] };
+  const heart: Item = { href: '/activity', label: 'Activity', match: ['/activity'] };
 
   // Create sits in the middle of the thumb's reach on a phone; on the rail it
   // follows the places you go, the way a sidebar reads top to bottom.
   const dockItems = [home, search, create, inbox, you];
-  const railItems = [home, search, inbox, create, you];
+  const railItems = [home, search, inbox, heart, create, you];
   const dockActive = activeIn(dockItems);
   const railActive = activeIn(railItems);
   const inThread = pathname.startsWith('/messages/');
@@ -172,6 +177,7 @@ export function AppNav({
                   <span className="relative">
                     <ItemIcon label={item.label} avatarUrl={avatarUrl} displayName={displayName} on={on} size={24} />
                     {item.label === 'Inbox' && unread > 0 && <UnreadDot />}
+                    {item.label === 'Activity' && activity && <UnreadDot />}
                   </span>
                 </Link>
                 <span

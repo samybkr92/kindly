@@ -24,14 +24,21 @@ export async function generateMetadata({ params }: { params: { username: string 
   };
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
+function Stat({ value, label, href }: { value: number; label: string; href?: string }) {
+  const body = (
     <div className="flex flex-col-reverse">
-      <dt className="text-xs font-medium text-muted">{label}</dt>
-      <dd className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-ink">
+      <span className="text-xs font-medium text-muted">{label}</span>
+      <span className="text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-ink">
         {value}
-      </dd>
+      </span>
     </div>
+  );
+  return href ? (
+    <Link href={href} className="-m-1 rounded-2xl p-1 transition-colors hover:bg-ink/[0.05]">
+      {body}
+    </Link>
+  ) : (
+    body
   );
 }
 
@@ -139,11 +146,11 @@ export default async function ProfilePage({ params }: { params: { username: stri
               </p>
             )}
 
-            <dl className="mt-5 grid grid-cols-3 gap-2">
-              <Stat value={profile.followerCount} label="Followers" />
-              <Stat value={profile.followingCount} label="Following" />
+            <div className="mt-5 grid grid-cols-3 gap-2">
+              <Stat value={profile.followerCount} label="Followers" href={`/u/${profile.username}/followers`} />
+              <Stat value={profile.followingCount} label="Following" href={`/u/${profile.username}/following`} />
               <Stat value={profile.postCount} label="Posts" />
-            </dl>
+            </div>
 
             {profile.tags.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">

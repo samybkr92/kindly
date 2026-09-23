@@ -8,10 +8,12 @@ export function FollowButton({
   targetId,
   initialFollowing,
   className,
+  size = 'md',
 }: {
   targetId: string;
   initialFollowing: boolean;
   className?: string;
+  size?: 'sm' | 'md';
 }) {
   const [following, setFollowing] = useState(initialFollowing);
   const [pending, startTransition] = useTransition();
@@ -20,6 +22,7 @@ export function FollowButton({
     <Button
       variant={following ? 'ghost' : 'primary'}
       className={className}
+      size={size}
       disabled={pending}
       onClick={() =>
         startTransition(async () => {

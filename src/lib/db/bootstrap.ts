@@ -63,6 +63,8 @@ export const INDEXES: Record<string, IndexDef[]> = {
   [COLLECTIONS.comments]: [
     { keys: { postId: 1, createdAt: 1 }, options: { name: 'by_post' } },
     { keys: { authorId: 1 }, options: { name: 'by_author' } },
+    // Activity: comments left on someone's posts, newest first.
+    { keys: { postAuthorId: 1, createdAt: -1 }, options: { name: 'activity' } },
   ],
   [COLLECTIONS.conversations]: [
     // Makes a duplicate 1:1 thread impossible at the storage layer, which is
@@ -121,6 +123,7 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       accentColor: { bsonType: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
       tags: { bsonType: 'array', maxItems: 12, items: { bsonType: 'string', maxLength: 24 } },
       pronouns: { bsonType: 'string', maxLength: 24 },
+      activitySeenAt: date,
       location: { bsonType: 'string', maxLength: 60 },
       // About sections. Optional, so profiles created before they existed stay
       // valid; bounded, so a profile cannot become a storage bucket.

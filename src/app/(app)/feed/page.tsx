@@ -6,6 +6,9 @@ import { getStoryRings } from '@/lib/db/repositories/stories';
 import { getOwnProfile } from '@/lib/db/repositories/profiles';
 import { StoryRail } from '@/components/StoryRail';
 import { TopBar } from '@/components/TopBar';
+import { ActivityLink } from '@/components/ActivityLink';
+import { FeedAside } from '@/components/FeedAside';
+import { hasUnseenActivity } from '@/lib/db/repositories/activity';
 import { FeedClient } from './FeedClient';
 
 export const metadata = { title: 'Feed' };
@@ -20,17 +23,21 @@ export default async function FeedPage() {
   if (!userId) redirect('/login');
 
   const authorIds = await followingIds(userId);
-  const [page, rings, me] = await Promise.all([
+  const [page, rings, me, unseen] = await Promise.all([
     getFeed(userId, authorIds),
     getStoryRings(userId, authorIds),
     getOwnProfile(userId),
+    hasUnseenActivity(userId),
   ]);
   if (!me) redirect('/onboarding');
 
   return (
     <>
-      <TopBar brand />
-      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-10 pt-2">
+      <TopBar brand action={<ActivityLink unseen={unseen} />} />
+      {/* Feed column, plus a side column of suggestions and trends once the
+          screen is wide enough to hold both. */}
+      <div className="mx-auto flex w-full max-w-[980px] justify-center gap-10 px-4 xl:px-6">
+      <main className="k-enter w-full min-w-0 max-w-xl pb-10 pt-2 sm:pt-6">
         <h1 className="sr-only">Your feed</h1>
 
         {/* Always shown: "Your story" is where a story gets added. */}
@@ -47,6 +54,8 @@ export default async function FeedPage() {
           viewerId={userId.toHexString()}
         />
       </main>
+      <FeedAside viewerId={userId} />
+      </div>
     </>
   );
 }

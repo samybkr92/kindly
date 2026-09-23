@@ -71,6 +71,8 @@ export interface ProfileDoc {
   postCount: number;
   createdAt: Date;
   updatedAt: Date;
+  /** When the owner last opened Activity; drives the unread dot. */
+  activitySeenAt?: Date;
 }
 
 export interface AchievementDoc {

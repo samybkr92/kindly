@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSessionUserId } from '@/lib/auth/session';
 import { getOwnProfile } from '@/lib/db/repositories/profiles';
 import { totalUnread } from '@/lib/db/repositories/messages';
+import { hasUnseenActivity } from '@/lib/db/repositories/activity';
 import { AppNav } from '@/components/AppNav';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { users } from '@/lib/db/collections';
@@ -30,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const profile = await getOwnProfile(userId);
   if (!profile) redirect('/onboarding');
 
-  const unread = await totalUnread(userId);
+  const [unread, unseenActivity] = await Promise.all([totalUnread(userId), hasUnseenActivity(userId)]);
 
   // Unverified accounts can use the app; they just get nagged.
   const userCol = await users();
@@ -63,6 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         displayName={profile.displayName}
         unread={unread}
         mode={profile.themePreset}
+        activity={unseenActivity}
       />
     </div>
   );
