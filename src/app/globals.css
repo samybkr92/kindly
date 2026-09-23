@@ -3,83 +3,136 @@
 @tailwind utilities;
 
 /* ===========================================================================
-   kindly — three modes: dark, beige, grey
+   kindly — three modes
 
-   Dark is the default: the app exists for looking at other people's
-   photographs, and a near-black ground lets the media carry the colour. The
-   black is warm (a trace of red and yellow) — pure black next to a warm
-   photograph reads as a hole.
+   dark   TRUE black. #000 ground, neutral greys, white as the accent — no hue
+          anywhere except a red liked-heart, the one colour people expect.
+   grey   GLASS. Frosted, translucent cards and bars floating over a soft grey
+          backdrop; depth comes from blur and light edges, not colour.
+   beige  VINTAGE light mode. Aged paper with a fine grain, sepia-brown ink,
+          an oxblood accent, printed-card edges, a light sepia wash on photos.
 
-   Beige is paper: a warm ground, cream cards, terracotta accent.
-   Grey is neutral daylight: cool grey ground, near-white cards, slate accent.
-
-   Muted text and the accent clear 4.5:1 against both ground and card in every
-   mode. `--k-like` is split from the accent so a liked heart stays warm even
-   where the accent is cool.
+   Muted text and the accent clear 4.5:1 on their grounds in every mode.
 
    A mode applies to any subtree that sets `data-theme` — which is how a
-   profile renders in its owner's mode inside your app. The `html:has(...)`
-   selectors lift the viewer's own mode (marked `data-app-theme` on the app
-   shell) to the document, so overscroll, scrollbars and form controls match
-   instead of flashing the default dark.
+   profile renders in its owner's mode inside your app. `html:has(...)` lifts
+   the viewer's own mode (the shell's `data-app-theme`) to the document, so
+   overscroll, scrollbars and form controls match.
    =========================================================================== */
 
 :root,
 [data-theme='dark'],
 html:has([data-app-theme='dark']) {
-  --k-bg: 13 12 12;
-  --k-surface: 23 21 21;
-  --k-raised: 32 30 29;
-  --k-ink: 245 242 238;
-  --k-muted: 143 137 131;
-  --k-line: 42 39 38;
-  --k-accent: 233 128 92;
-  --k-like: 240 110 110;
+  --k-bg: 0 0 0;
+  --k-surface: 12 12 12;
+  --k-raised: 24 24 24;
+  --k-ink: 250 250 250;
+  --k-muted: 163 163 163;
+  --k-line: 38 38 38;
+  --k-accent: 250 250 250;
+  --k-like: 255 48 64;
+  --k-ring: rgb(250 250 250);
 
   --k-font-display: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
   --k-font-body: var(--k-font-sans), ui-sans-serif, system-ui, sans-serif;
 
   --k-radius-card: 16px;
-  --k-shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset;
-  --k-shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(var(--k-line));
+  --k-shadow-card: none;
+  --k-shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(var(--k-line));
   --k-card-border: 1px solid rgb(var(--k-line));
+  --k-backdrop: none;
   color-scheme: dark;
-}
-
-[data-theme='beige'],
-html:has([data-app-theme='beige']) {
-  --k-bg: 240 233 222;
-  --k-surface: 250 246 239;
-  --k-raised: 234 225 211;
-  --k-ink: 43 36 31;
-  --k-muted: 112 99 88;
-  --k-line: 222 211 195;
-  --k-accent: 170 82 48;
-  --k-like: 196 64 64;
-
-  --k-radius-card: 16px;
-  --k-shadow-card: 0 1px 2px rgb(70 45 20 / 0.05), 0 6px 20px -10px rgb(70 45 20 / 0.14);
-  --k-shadow-float: 0 16px 40px -12px rgb(70 45 20 / 0.28), 0 0 0 1px rgb(var(--k-line));
-  --k-card-border: 1px solid rgb(var(--k-line));
-  color-scheme: light;
 }
 
 [data-theme='grey'],
 html:has([data-app-theme='grey']) {
-  --k-bg: 229 229 232;
-  --k-surface: 246 246 248;
-  --k-raised: 236 236 239;
-  --k-ink: 24 24 27;
-  --k-muted: 100 100 108;
-  --k-line: 214 214 219;
+  --k-bg: 222 224 229;
+  --k-surface: 255 255 255;
+  --k-raised: 232 234 239;
+  --k-ink: 22 23 27;
+  --k-muted: 92 94 102;
+  --k-line: 255 255 255;
   --k-accent: 63 91 169;
-  --k-like: 209 67 91;
+  --k-like: 214 55 84;
+  --k-ring: linear-gradient(45deg, rgb(63 91 169), rgb(214 55 84));
 
-  --k-radius-card: 16px;
-  --k-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px -10px rgb(0 0 0 / 0.12);
-  --k-shadow-float: 0 16px 40px -12px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(var(--k-line));
-  --k-card-border: 1px solid rgb(var(--k-line));
+  --k-radius-card: 22px;
+  --k-shadow-card: 0 10px 40px -14px rgb(30 35 50 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --k-shadow-float: 0 18px 50px -14px rgb(30 35 50 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.7);
+  --k-card-border: 1px solid rgb(255 255 255 / 0.7);
+  /* Something behind the glass to blur: soft light and shade, no hue. */
+  --k-backdrop:
+    radial-gradient(60% 50% at 10% 0%, rgb(255 255 255 / 0.95), transparent 70%),
+    radial-gradient(50% 45% at 95% 15%, rgb(176 182 196 / 0.9), transparent 70%),
+    radial-gradient(55% 50% at 80% 95%, rgb(255 255 255 / 0.8), transparent 70%),
+    radial-gradient(45% 40% at 5% 85%, rgb(170 176 190 / 0.8), transparent 70%),
+    linear-gradient(160deg, rgb(232 234 239), rgb(208 211 219));
   color-scheme: light;
+}
+
+[data-theme='beige'],
+html:has([data-app-theme='beige']) {
+  --k-bg: 236 226 206;
+  --k-surface: 245 238 222;
+  --k-raised: 228 216 192;
+  --k-ink: 52 38 28;
+  --k-muted: 116 96 78;
+  --k-line: 206 190 160;
+  --k-accent: 150 60 38;
+  --k-like: 168 46 46;
+  --k-ring: linear-gradient(45deg, rgb(150 60 38), rgb(196 140 70));
+
+  --k-radius-card: 8px;
+  --k-shadow-card: 3px 3px 0 0 rgb(52 38 28 / 0.1);
+  --k-shadow-float: 4px 4px 0 0 rgb(52 38 28 / 0.14), 0 0 0 1px rgb(var(--k-line));
+  --k-card-border: 1px solid rgb(52 38 28 / 0.2);
+  /* Paper: fractal-noise grain over a faint vignette. */
+  --k-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.22 0 0 0 0 0.12 0 0 0 0.11 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  --k-backdrop:
+    var(--k-grain),
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(120 84 44 / 0.16));
+  color-scheme: light;
+}
+
+/* The backdrop paints the document and every themed shell (app, profile,
+   board), fixed so the glass has something still to blur against. */
+html:has([data-app-theme]) body,
+[data-theme].bg-bg {
+  background-image: var(--k-backdrop);
+  background-attachment: fixed;
+}
+
+/* ---- Glass (grey) --------------------------------------------------------- */
+
+[data-theme='grey'] .k-card,
+[data-theme='grey'].k-card {
+  background-color: rgb(255 255 255 / 0.42);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+}
+
+[data-theme='grey'] .bg-surface {
+  --tw-bg-opacity: 0.55;
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+}
+
+[data-theme='grey'] .k-bar {
+  background-color: rgb(255 255 255 / 0.38);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+  border-color: rgb(255 255 255 / 0.6);
+}
+
+/* ---- Vintage (beige) ------------------------------------------------------- */
+
+[data-theme='beige'] .k-card {
+  background-image: var(--k-grain);
+}
+
+/* Old-print photographs: a light sepia wash, a touch less saturation. */
+[data-theme='beige'] :is(img, video) {
+  filter: sepia(0.22) saturate(0.88) contrast(1.03);
 }
 
 /* --------------------------------------------------------------------------- */
@@ -143,6 +196,18 @@ h2.font-display {
 }
 .k-no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Story ring: each mode's own — solid white in true black, a gradient in the
+   light modes. */
+.k-ring {
+  background: var(--k-ring);
+}
+
+.k-bar {
+  background-color: rgb(var(--k-bg) / 0.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .k-card {

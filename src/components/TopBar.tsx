@@ -11,8 +11,8 @@ import { KindlyMark } from './Logo';
 export function TopBar({ title, action }: { title?: string; action?: React.ReactNode }) {
   return (
     <header
-      className="sticky top-0 z-20 flex items-center gap-2.5 border-b border-line
-                 bg-bg/85 px-4 py-3 backdrop-blur-md sm:hidden"
+      className="k-bar sticky top-0 z-20 flex items-center gap-2.5 border-b border-line
+                 px-4 py-3 sm:hidden"
       style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
     >
       <Link href="/feed" className="flex items-center gap-2 text-ink" aria-label="kindly home">

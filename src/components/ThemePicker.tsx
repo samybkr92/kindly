@@ -4,9 +4,9 @@ import { THEME_PRESETS, type ThemePreset } from '@/lib/validation/schemas';
 import { CheckIcon } from './ui/icons';
 
 const COPY: Record<ThemePreset, { name: string; line: string }> = {
-  dark: { name: 'Dark', line: 'Warm near-black. Photos carry the colour.' },
-  beige: { name: 'Beige', line: 'Paper and terracotta. Soft on the eyes.' },
-  grey: { name: 'Grey', line: 'Cool daylight grey. Clean and quiet.' },
+  dark: { name: 'Dark', line: 'True black. Nothing but your photos.' },
+  beige: { name: 'Beige', line: 'Vintage paper and sepia ink.' },
+  grey: { name: 'Grey', line: 'Frosted glass over soft grey.' },
 };
 
 /**
@@ -54,7 +54,7 @@ export function ThemePicker({
                 <span
                   aria-hidden
                   className={`flex h-[18px] w-[18px] items-center justify-center rounded-full transition-colors ${
-                    selected ? 'bg-accent text-white' : 'border border-line'
+                    selected ? 'bg-accent text-bg' : 'border border-line'
                   }`}
                 >
                   {selected && <CheckIcon size={11} />}

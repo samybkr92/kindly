@@ -46,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0D0C0C',
+  themeColor: '#000000',
   width: 'device-width',
   initialScale: 1,
   // Installed as a PWA, but never trap pinch-zoom — that is an accessibility

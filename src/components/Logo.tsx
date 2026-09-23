@@ -41,7 +41,7 @@ export function KindlyMark({ size = 32, className }: MarkProps) {
 export function KindlyTile({ size = 40, className }: MarkProps) {
   return (
     <span
-      className={`inline-flex items-center justify-center bg-black text-[#F5F2EE] ${className ?? ''}`}
+      className={`inline-flex items-center justify-center bg-black text-white ${className ?? ''}`}
       style={{ width: size, height: size, borderRadius: size * 0.23 }}
     >
       <KindlyMark size={size} />

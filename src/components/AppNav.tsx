@@ -29,9 +29,9 @@ export function AppNav({ username, unread }: { username: string | null; unread: 
   return (
     <nav
       aria-label="Main"
-      className="sticky bottom-0 z-30 border-t border-line bg-bg/85 backdrop-blur-md
+      className="k-bar sticky bottom-0 z-30 border-t border-line
                  sm:order-first sm:top-0 sm:h-dvh sm:w-60 sm:shrink-0 sm:self-start
-                 sm:border-r sm:border-t-0 sm:bg-bg sm:backdrop-blur-none"
+                 sm:border-r sm:border-t-0"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <Link

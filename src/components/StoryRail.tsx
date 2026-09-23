@@ -82,7 +82,7 @@ export function StoryRail({ rings, viewer }: { rings: StoryRing[]; viewer: Profi
               onClick={pick}
               aria-label="Add to your story"
               className="absolute -bottom-0.5 -right-0.5 flex h-[22px] w-[22px] items-center justify-center
-                         rounded-full border-2 border-bg bg-accent text-white active:scale-90"
+                         rounded-full border-2 border-bg bg-accent text-bg active:scale-90"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    strokeWidth="3.2" strokeLinecap="round" aria-hidden>
@@ -135,7 +135,7 @@ function Ring({ active, children }: { active: boolean; children: React.ReactNode
   return (
     <span
       className={`block rounded-full p-[2.5px] ${
-        active ? 'bg-gradient-to-tr from-accent via-like to-accent' : 'bg-line'
+        active ? 'k-ring' : 'bg-line'
       }`}
     >
       <span className="block rounded-full bg-bg p-[2px]">{children}</span>
