@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LOGO_GROUND, MOTIF_PATH } from '@/components/Logo';
+import { KindlyMark } from '@/components/Logo';
 
 const HOLD_MS = 2600;
 const EXIT_MS = 480;
@@ -10,9 +10,9 @@ const SEEN_KEY = 'kindly:splash-seen';
 const WORD = 'kindly';
 
 /**
- * Launch animation, in the shape of Instagram's and Facebook's: the logo's
- * own mouse-grey ground, the black motif centre stage, then straight into the
- * app. No glow, no tint, no accent colour.
+ * Launch animation, in the shape of Instagram's and Facebook's: black ground,
+ * the grey glass swirl centre stage, then straight into the app. No glow, no
+ * tint, no accent colour.
  *
  *   120ms   the motif swirls in — spinning into place from small and out of
  *           focus, with a slight overshoot so it lands rather than appears
@@ -53,18 +53,15 @@ export function Splash({ next }: { next: string }) {
 
   return (
     <main
-      className={`k-splash fixed inset-0 z-50 flex items-center justify-center overflow-hidden
+      className={`k-splash fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black
                   ${leaving ? 'k-splash-leaving' : ''}`}
-      style={{ background: LOGO_GROUND }}
       aria-label="kindly"
     >
       <div className="k-splash-stage relative flex flex-col items-center">
-        <svg width="128" height="128" viewBox="0 0 100 100" className="k-splash-mark" aria-hidden>
-          <path d={MOTIF_PATH} fill="#000000" />
-        </svg>
+        <KindlyMark size={156} className="k-splash-mark" />
 
         <span
-          className="mt-5 flex text-[30px] font-bold tracking-[-0.035em] text-black"
+          className="mt-3 flex text-[30px] font-bold tracking-[-0.035em] text-[#9E9E9E]"
           aria-hidden
         >
           {WORD.split('').map((ch, i) => (
