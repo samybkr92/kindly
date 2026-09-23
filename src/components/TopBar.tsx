@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { KindlyMark } from './Logo';
+import { KindlyTile } from './Logo';
 
 /**
  * Slim header, phones only.
@@ -16,7 +16,7 @@ export function TopBar({ title, action }: { title?: string; action?: React.React
       style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
     >
       <Link href="/feed" className="flex items-center gap-2 text-ink" aria-label="kindly home">
-        <KindlyMark size={22} />
+        <KindlyTile size={26} />
         <span className="font-display text-lg font-medium tracking-tight">
           {title ?? 'kindly'}
         </span>

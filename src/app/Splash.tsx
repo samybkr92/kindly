@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { LOGO_GROUND } from '@/components/Logo';
 
 const HOLD_MS = 2600;
 const EXIT_MS = 480;
@@ -9,10 +10,9 @@ const SEEN_KEY = 'kindly:splash-seen';
 const WORD = 'kindly';
 
 /**
- * Launch animation, in the shape of Instagram's and Facebook's: black ground,
- * the mark centre stage, then straight into the app.
- *
- * Black and white only — no glow, no tint, no accent colour.
+ * Launch animation, in the shape of Instagram's and Facebook's: the logo's
+ * own mouse-grey ground, the black mark centre stage, then straight into the
+ * app. No glow, no tint, no accent colour.
  *
  *   120ms   the mark springs in — from small and out of focus to sharp, with a
  *           slight overshoot so it lands rather than just appears
@@ -57,8 +57,9 @@ export function Splash({ next }: { next: string }) {
 
   return (
     <main
-      className={`k-splash fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black
+      className={`k-splash fixed inset-0 z-50 flex items-center justify-center overflow-hidden
                   ${leaving ? 'k-splash-leaving' : ''}`}
+      style={{ background: LOGO_GROUND }}
       aria-label="kindly"
     >
       <div className="k-splash-stage relative flex flex-col items-center">
@@ -70,14 +71,14 @@ export function Splash({ next }: { next: string }) {
           className="k-splash-mark"
           aria-hidden
         >
-          <g stroke="#FFFFFF" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round">
+          <g stroke="#000000" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M24.4 7.4C22.3 7.9 21.3 9.2 20.9 11.1C19.6 19.1 18.7 28.4 18.2 38.6" />
             <path d="M34.2 18.2C29 20.7 23.2 24.7 18.9 28.4C23.1 30.2 28.5 33.8 32.8 38.6" />
           </g>
         </svg>
 
         <span
-          className="mt-5 flex text-[30px] font-bold tracking-[-0.035em] text-[#FFFFFF]"
+          className="mt-5 flex text-[30px] font-bold tracking-[-0.035em] text-black"
           aria-hidden
         >
           {WORD.split('').map((ch, i) => (

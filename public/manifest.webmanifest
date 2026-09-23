@@ -6,7 +6,7 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
+  "background_color": "#9E9E9E",
   "theme_color": "#000000",
   "categories": ["social", "lifestyle", "photo"],
   "icons": [

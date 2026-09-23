@@ -1,3 +1,6 @@
+/** Mouse grey (gris souris): the logo's ground. The mark on it is black. */
+export const LOGO_GROUND = '#9E9E9E';
+
 type MarkProps = {
   size?: number;
   className?: string;
@@ -36,13 +39,15 @@ export function KindlyMark({ size = 32, className }: MarkProps) {
 }
 
 /**
- * The mark on its black tile — the app icon, for use inside the UI.
+ * The logo: the black mark on its mouse-grey tile — the app icon, used the
+ * same way everywhere in the UI so the brand never changes colour with the
+ * mode.
  */
 export function KindlyTile({ size = 40, className }: MarkProps) {
   return (
     <span
-      className={`inline-flex items-center justify-center bg-black text-white ${className ?? ''}`}
-      style={{ width: size, height: size, borderRadius: size * 0.23 }}
+      className={`inline-flex shrink-0 items-center justify-center text-black ${className ?? ''}`}
+      style={{ width: size, height: size, borderRadius: size * 0.23, background: LOGO_GROUND }}
     >
       <KindlyMark size={size} />
     </span>

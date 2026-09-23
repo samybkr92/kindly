@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { KindlyMark } from './Logo';
+import { KindlyTile } from './Logo';
 import {
   CompassIcon, HomeIcon, MessageIcon, PersonIcon, PlusIcon, SettingsIcon,
 } from './ui/icons';
@@ -39,7 +39,7 @@ export function AppNav({ username, unread }: { username: string | null; unread: 
         className="hidden items-center gap-2.5 px-5 py-6 text-ink sm:flex"
         aria-label="kindly home"
       >
-        <KindlyMark size={26} />
+        <KindlyTile size={30} />
         <span className="font-display text-xl font-medium tracking-tight">kindly</span>
       </Link>
 
