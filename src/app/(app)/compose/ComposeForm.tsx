@@ -33,7 +33,11 @@ export function ComposeForm() {
   const ready = media.length > 0 && !uploading;
 
   return (
-    <form action={mode === 'post' ? postAction : storyAction} className="flex flex-col gap-5">
+    <form
+      action={mode === 'post' ? postAction : storyAction}
+      className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10"
+    >
+      <div className="flex flex-col gap-5">
       <div
         className="inline-flex self-start rounded-full bg-ink/[0.06] p-1"
         role="tablist"
@@ -74,6 +78,9 @@ export function ComposeForm() {
           <input type="hidden" name="mediaType" value={m.mediaType} />
         </span>
       ))}
+      </div>
+
+      <div className="flex flex-col gap-5 lg:sticky lg:top-32">
 
       {mode === 'post' && (
         <>
@@ -107,6 +114,7 @@ export function ComposeForm() {
             ? media.length > 1 ? `Post ${media.length} items` : 'Post it'
             : 'Add to your story'}
       </SubmitButton>
+      </div>
     </form>
   );
 }

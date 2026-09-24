@@ -4,9 +4,12 @@ import { KindlyLogo } from './Logo';
 
 /**
  * The page column every page is laid out in, and its header's too, so a
- * title always starts exactly where the page's content does.
+ * title always starts exactly where the page's content does. One reading
+ * column on phones and tablets; from lg it opens up to 1000px and each page
+ * fills it (a side column, more grid columns, two panes), never a narrow
+ * strip in a sea of background.
  */
-export const PAGE_COLUMN = 'mx-auto w-full max-w-xl px-4 sm:px-6';
+export const PAGE_COLUMN = 'mx-auto w-full max-w-xl px-4 sm:px-6 lg:max-w-[1000px] lg:px-8';
 
 const TITLE =
   'min-w-0 truncate text-[30px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[34px]';

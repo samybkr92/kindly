@@ -185,17 +185,20 @@ export function SettingsHub({
             <ChevronRightIcon size={18} className="shrink-0 text-muted/70" />
           </Link>
 
-          {groups.map((g) => (
-            <Group key={g.id} title={g.title}>
-              {g.rows.map((r) => (
-                <LinkRow key={r.href} href={r.href} icon={<RowIcon>{r.icon}</RowIcon>} label={r.label} value={r.value} />
-              ))}
-            </Group>
-          ))}
+          <div className="mt-4 lg:mt-6 lg:columns-2 lg:gap-6 lg:[&>section]:mb-6 lg:[&>section]:mt-0">
+            {groups.map((g) => (
+              <Group key={g.id} title={g.title}>
+                {g.rows.map((r) => (
+                  <LinkRow key={r.href} href={r.href} icon={<RowIcon>{r.icon}</RowIcon>} label={r.label} value={r.value} />
+                ))}
+              </Group>
+            ))}
+          </div>
         </>
       )}
 
       {showLogin && (
+        <div className="lg:w-1/2 lg:pr-3">
         <Group title={t('settings.g.login')}>
           {accounts.length > 0 && (
             <>
@@ -249,6 +252,7 @@ export function SettingsHub({
             </form>
           )}
         </Group>
+        </div>
       )}
       {error && <p role="alert" className="mt-2 px-1 text-[13px] text-red-500">{error}</p>}
 

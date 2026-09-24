@@ -30,30 +30,32 @@ export interface ArchGeometry {
   fadeOut: number;
 }
 
-const INSET = 4;
+const INSET = 4; // the base line, from the bar's bottom edge
+const TOP = 6; // the arch's top, from the bar's top edge
 const f = (n: number) => Math.round(n * 10) / 10;
 
 /**
- * One rounded arch, like the reference: a soft flare out of the base line,
- * a short side, and a wide round dome over the tab. Sizes follow the tab,
- * so it keeps its shape on every screen. `farLimit` stops the far side at
- * the bar's end (the last tab), tightening only that side.
+ * One arch, shaped like the reference: a tab with gently sloped sides,
+ * rounded top corners and soft flares where it leaves the base line — not a
+ * dome, not a box. Sizes follow the tab, so it keeps its shape on every
+ * screen. `farLimit` stops the far side at the bar's end (the last tab),
+ * tightening only that side.
  */
 function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean, lift: number) {
   // v runs across the bar: `base` is the line along the bar's bottom (the
-  // rail's outer edge), `crest` the top of the dome (flat when no tab is on).
+  // rail's outer edge), `crest` the top of the arch (flat when no tab is on).
   const base = g.thickness - INSET;
-  const H = (base - INSET) * lift;
+  const H = (base - TOP) * lift;
   const crest = base - H;
   const s = g.item;
   const stretch = Math.min(14, speed / 120);
 
-  const W = s * 0.64 + stretch / 2; // half-width at the base
-  const P = s * 0.05; // flat top, each side
-  const tx = s * 0.4; // the dome's round, across…
-  const ty = Math.min(H * 0.55, tx * 1.25); // …and down
-  const fx = s * 0.2; // the flare out of the base line
-  const fy = Math.min(H * 0.2, fx);
+  const W = s * 0.72 + stretch / 2; // half-width at the base
+  const P = s * 0.16; // flat top, each side
+  const tx = s * 0.17; // top corner, across…
+  const ty = H * 0.21; // …and down
+  const fx = s * 0.17; // the flare out of the base line
+  const fy = H * 0.19;
 
   const farLimit = g.wrapEnd && !vertical ? g.length - 18 : Infinity;
   const Wr = Math.min(W, farLimit - center);
@@ -61,7 +63,7 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   const txr = tx * squeeze;
   const fxr = fx * squeeze;
   const tyr = Math.min(ty, H * 0.55);
-  const fyr = Math.min(fy, fxr);
+  const fyr = fy * squeeze;
 
   // The rail stands on the screen's left edge: its line runs down the left
   // side and the arch opens to the right, toward the page.

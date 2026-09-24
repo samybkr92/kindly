@@ -48,7 +48,7 @@ export async function PeopleListPage({ username, which }: { username: string; wh
             title={which === 'followers' ? t('profile.noFollowers') : t('profile.noFollowing')}
           />
         ) : (
-          <ul className="k-card divide-y divide-line !rounded-[24px] px-4">
+          <ul className="k-card divide-y divide-line !rounded-[24px] px-4 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line">
             {page.items.map((p) => (
               <li key={p.id} className="flex items-center gap-3 py-3">
                 <Link href={`/u/${p.username}`} className="flex min-w-0 flex-1 items-center gap-3">

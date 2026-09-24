@@ -22,7 +22,7 @@ export function Group({
   id?: string;
 }) {
   return (
-    <section id={id} className="mt-6 scroll-mt-28 first:mt-2">
+    <section id={id} className="mt-6 scroll-mt-28 break-inside-avoid first:mt-2 lg:first:mt-0">
       {title && <h2 className="mb-2 px-1 text-[15px] font-bold tracking-[-0.01em] text-ink">{title}</h2>}
       <div className="k-card divide-y divide-line overflow-hidden !rounded-[24px]">{children}</div>
       {note && <p className="mt-2 px-1 text-[12.5px] leading-relaxed text-muted">{note}</p>}

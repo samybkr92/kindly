@@ -232,11 +232,11 @@ export function AppNav({
                       </span>
                       <span
                         aria-hidden
-                        className="mt-[3px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-accent))] transition-[transform,opacity] duration-300"
+                        className="mt-[2px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-accent))] transition-[transform,opacity] duration-300"
                         style={{ transform: on ? 'scale(1)' : 'scale(0)', opacity: on ? 1 : 0 }}
                       />
                       <span
-                        className={`mt-[2px] max-w-full truncate text-[clamp(9.5px,2.8vw,10.5px)] leading-tight tracking-[-0.015em] transition-colors duration-300 ${
+                        className={`mt-px max-w-full truncate text-[clamp(9.5px,2.8vw,10.5px)] leading-tight tracking-[-0.015em] transition-colors duration-300 ${
                           on ? 'font-bold text-ink' : 'font-medium text-muted'
                         }`}
                       >

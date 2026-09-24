@@ -37,8 +37,8 @@ export default async function FeedPage() {
       <TopBar brand title={getT()('nav.home')} action={<ActivityLink unseen={unseen} />} />
       {/* Feed column, plus a side column of suggestions and trends once the
           screen is wide enough to hold both. */}
-      <div className={`relative ${PAGE_COLUMN}`}>
-      <main className="k-enter w-full min-w-0 pb-10 pt-1">
+      <div className={`${PAGE_COLUMN} lg:flex lg:items-start lg:gap-8`}>
+      <main className="k-enter w-full min-w-0 pb-10 pt-1 lg:max-w-[620px] lg:flex-1">
         <h1 className="sr-only">Your feed</h1>
 
         {/* Always shown: "Your story" is where a story gets added. */}
@@ -55,9 +55,7 @@ export default async function FeedPage() {
           viewerId={userId.toHexString()}
         />
       </main>
-      <div className="absolute left-full top-0 ml-4 hidden h-full xl:block">
-        <FeedAside viewerId={userId} />
-      </div>
+      <FeedAside viewerId={userId} />
       </div>
     </>
   );

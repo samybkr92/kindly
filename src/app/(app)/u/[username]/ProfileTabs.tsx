@@ -59,7 +59,7 @@ export function ProfileTabs({
           boards.length === 0 ? (
             <Empty title="No boards yet" body="Boards group posts into themes — a mood, a project, a year." />
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {boards.map((b) => (
                 <Link key={b.id} href={`/b/${b.id}`}>
                   <Card className="overflow-hidden !rounded-[22px]">

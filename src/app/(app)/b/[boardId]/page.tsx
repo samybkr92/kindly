@@ -52,7 +52,7 @@ export default async function BoardPage({ params }: { params: { boardId: string 
           {posts.length === 0 ? (
             <Empty title="Nothing saved here yet" />
           ) : (
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-5 lg:gap-2">
               {posts.map((p) => <PostTile key={p.id} post={p} />)}
             </div>
           )}

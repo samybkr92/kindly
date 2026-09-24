@@ -42,13 +42,13 @@ export function PostFeed({
   return (
     <div className="flex flex-col gap-5">
       {layout === 'grid' ? (
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-4 lg:gap-2">
           {items.map((p) => <PostTile key={p.id} post={p} />)}
         </div>
       ) : layout === 'masonry' ? (
         // CSS columns: each pin keeps its own height, Pinterest-style, with
         // no layout script and no measuring.
-        <div className="columns-2 gap-3 sm:gap-4">
+        <div className="columns-2 gap-3 sm:gap-4 lg:columns-3 xl:columns-4">
           {items.map((p) => <PinTile key={p.id} post={p} />)}
         </div>
       ) : (

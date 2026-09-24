@@ -34,10 +34,12 @@ export default async function PostPage({ params }: { params: { postId: string } 
   return (
     <>
     <TopBar title={getT()('title.post')} back="/feed" />
-    <main className={`k-enter ${PAGE_COLUMN} pb-5 pt-1`}>
+    <main
+      className={`k-enter ${PAGE_COLUMN} pb-5 pt-1 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:items-start lg:gap-8`}
+    >
       <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} />
 
-      <div className="mt-6">
+      <div className="mt-6 lg:sticky lg:top-32 lg:mt-0">
         <CommentSection postId={post.id} initial={comments} signedIn={Boolean(viewerId)} />
       </div>
     </main>
@@ -53,7 +55,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
             Because it&rsquo;s about {post.tags.slice(0, 3).map((t) => `#${t}`).join(', ')}
           </p>
         )}
-        <div className="columns-2 gap-3 sm:gap-4">
+        <div className="columns-2 gap-3 sm:gap-4 lg:columns-4">
           {related.map((p) => <PinTile key={p.id} post={p} />)}
         </div>
       </section>

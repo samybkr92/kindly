@@ -85,7 +85,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
   return (
     <div data-theme={profile.themePreset} className="min-h-lvh bg-bg text-ink">
-      <main className="k-enter relative mx-auto w-full max-w-2xl pb-16">
+      <main className="k-enter relative mx-auto w-full max-w-2xl pb-16 lg:max-w-4xl">
         {/* The cover: photo (or a mode-toned field), a scrim under the top
             bar, and a fade into the page at the bottom. */}
         <div className="absolute inset-x-0 top-0 h-[430px] overflow-hidden sm:h-[500px] sm:rounded-b-[44px]">

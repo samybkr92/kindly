@@ -56,7 +56,7 @@ export default async function SavedPage({ searchParams }: { searchParams: { boar
         {posts.length === 0 ? (
           <Empty title={t('saved.emptyTitle')} body={t('saved.emptyBody')} />
         ) : (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-5 lg:gap-2">
             {posts.map((p) => (
               <PostTile key={p.id} post={p} />
             ))}

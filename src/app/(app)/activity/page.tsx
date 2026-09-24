@@ -15,6 +15,7 @@ import { countFollowRequests, listFollowRequests } from '@/lib/db/repositories/r
 import { getT } from '@/lib/i18n/server';
 import type { MessageKey, T } from '@/lib/i18n';
 import { ChevronRightIcon } from '@/components/ui/icons-more';
+import { FeedAside } from '@/components/FeedAside';
 
 export const metadata = { title: 'Activity' };
 export const dynamic = 'force-dynamic';
@@ -100,7 +101,8 @@ export default async function ActivityPage() {
   return (
     <>
       <TopBar title={t('nav.activity')} />
-      <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
+      <div className={`${PAGE_COLUMN} lg:flex lg:items-start lg:gap-8`}>
+      <main className="k-enter w-full min-w-0 pb-10 pt-1 lg:max-w-[620px] lg:flex-1">
         {requestCount > 0 && (
           <Link
             href="/activity/requests"
@@ -141,6 +143,8 @@ export default async function ActivityPage() {
           </>
         )}
       </main>
+      <FeedAside viewerId={userId} />
+      </div>
     </>
   );
 }

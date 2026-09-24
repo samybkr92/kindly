@@ -106,7 +106,7 @@ export default async function ExplorePage({
               the first.
             </p>
           ) : (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {openPeople.map((p) => (
                 <li key={p.id}>
                   <Link
