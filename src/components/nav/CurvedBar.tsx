@@ -23,52 +23,83 @@ export interface ArchGeometry {
   /** Where the line starts and ends along the bar. */
   from: number;
   to: number;
-  /** Horizontal bar: finish by curving up around the bar's round end. */
+  /** Horizontal bar with a round end: keep the last tab's arch inside it. */
   wrapEnd?: boolean;
   /** Fade the line out over this many px at each end (0 = none). */
   fadeIn: number;
   fadeOut: number;
 }
 
-const INSET = 5;
+const INSET = 4;
 const f = (n: number) => Math.round(n * 10) / 10;
 
+/**
+ * One rounded arch, like the reference: a soft flare out of the base line,
+ * a short side, and a wide round dome over the tab. Sizes follow the tab,
+ * so it keeps its shape on every screen. `farLimit` stops the far side at
+ * the bar's end (the last tab), tightening only that side.
+ */
 function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean, lift: number) {
   // v runs across the bar: `base` is the line along the bar's bottom (the
-  // rail's outer edge), `crest` the top of the arch (flat when no tab is on).
+  // rail's outer edge), `crest` the top of the dome (flat when no tab is on).
   const base = g.thickness - INSET;
-  const crest = base - (base - INSET) * lift;
-  const stretch = Math.min(16, speed / 110);
-  const wide = g.item * 1.5 + stretch;
-  const narrow = g.item * 0.7 + stretch * 0.4;
-  const x0 = center - wide / 2;
-  const x1 = center - narrow / 2;
-  const x2 = center + narrow / 2;
-  // Near the bar's round end the far side steepens, so the arch flows
-  // straight into the end curve instead of running past it.
-  const capAt = g.wrapEnd && !vertical ? g.length - g.thickness / 2 : Infinity;
-  const x3 = Math.min(center + wide / 2, Math.max(x2 + 6, capAt));
-  const d = x1 - x0;
-  const e = x3 - x2;
+  const H = (base - INSET) * lift;
+  const crest = base - H;
+  const s = g.item;
+  const stretch = Math.min(14, speed / 120);
+
+  const W = s * 0.64 + stretch / 2; // half-width at the base
+  const P = s * 0.05; // flat top, each side
+  const tx = s * 0.4; // the dome's round, across…
+  const ty = Math.min(H * 0.55, tx * 1.25); // …and down
+  const fx = s * 0.2; // the flare out of the base line
+  const fy = Math.min(H * 0.2, fx);
+
+  const farLimit = g.wrapEnd && !vertical ? g.length - 18 : Infinity;
+  const Wr = Math.min(W, farLimit - center);
+  const squeeze = Math.min(1, Math.max(0, (Wr - P) / (tx + fx)));
+  const txr = tx * squeeze;
+  const fxr = fx * squeeze;
+  const tyr = Math.min(ty, H * 0.55);
+  const fyr = Math.min(fy, fxr);
+
   // The rail stands on the screen's left edge: its line runs down the left
   // side and the arch opens to the right, toward the page.
   const pt = (u: number, v: number) => (vertical ? `${f(g.thickness - v)} ${f(u)}` : `${f(u)} ${f(v)}`);
+  const unit = (ax: number, ay: number, bx: number, by: number) => {
+    const l = Math.hypot(bx - ax, by - ay) || 1;
+    return [(bx - ax) / l, (by - ay) / l];
+  };
+
+  // Left side, base → crest.
+  const A = [center - W, base];
+  const B = [center - W + fx, base - fy];
+  const C = [center - P - tx, crest + ty];
+  const D = [center - P, crest];
+  const [ux, uy] = unit(B[0], B[1], C[0], C[1]);
+  // Right side, crest → base.
+  const D2 = [center + P, crest];
+  const C2 = [center + P + txr, crest + tyr];
+  const B2 = [center + Wr - fxr, base - fyr];
+  const A2 = [center + Wr, base];
+  const [vx, vy] = unit(C2[0], C2[1], B2[0], B2[1]);
+  const k1 = Math.hypot(fx, fy) * 0.45;
+  const k2 = Math.hypot(fxr, fyr) * 0.45;
 
   const arch =
-    `C${pt(x0 + d * 0.55, base)} ${pt(x1 - d * 0.6, crest)} ${pt(x1, crest)}` +
-    `L${pt(x2, crest)}` +
-    `C${pt(x2 + e * 0.6, crest)} ${pt(x3 - e * 0.55, base)} ${pt(x3, base)}`;
+    `C${pt(A[0] + fx * 0.55, base)} ${pt(B[0] - ux * k1, B[1] - uy * k1)} ${pt(B[0], B[1])}` +
+    `L${pt(C[0], C[1])}` +
+    `C${pt(C[0] + ux * ty * 0.55, C[1] + uy * ty * 0.55)} ${pt(D[0] - tx * 0.55, crest)} ${pt(D[0], D[1])}` +
+    `L${pt(D2[0], D2[1])}` +
+    `C${pt(D2[0] + txr * 0.55, crest)} ${pt(C2[0] - vx * tyr * 0.55, C2[1] - vy * tyr * 0.55)} ${pt(C2[0], C2[1])}` +
+    `L${pt(B2[0], B2[1])}` +
+    `C${pt(B2[0] + vx * k2, B2[1] + vy * k2)} ${pt(A2[0] - fxr * 0.55, base)} ${pt(A2[0], A2[1])}`;
 
-  let line = `M${pt(Math.min(g.from, x0), base)}L${pt(x0, base)}${arch}`;
-  if (g.wrapEnd && !vertical) {
-    // Along the bottom, then up around the right end, a quarter of the way,
-    // on the bar's own curve.
-    const r = g.thickness / 2 - INSET;
-    line += `L${pt(Math.max(x3, capAt), base)}A${f(r)} ${f(r)} 0 0 0 ${f(capAt + r * Math.SQRT1_2)} ${f(g.thickness / 2 + r * Math.SQRT1_2)}`;
-  } else {
-    line += `L${pt(Math.max(g.to, x3), base)}`;
-  }
-  return { line, fill: `M${pt(x0, base)}${arch}Z` };
+  const endAt = Math.max(g.to, A2[0]);
+  const line = `M${pt(Math.min(g.from, A[0]), base)}L${pt(A[0], base)}${arch}L${pt(endAt, base)}`;
+  // The line fades out at its end only when the arch isn't sitting there.
+  const fadeOut = A2[0] < g.to - g.fadeOut ? g.fadeOut : 0;
+  return { line, fill: `M${pt(A[0], base)}${arch}Z`, endAt, fadeOut };
 }
 
 function prefersStill(): boolean {
@@ -137,15 +168,14 @@ export function ArchLine({
   if (center !== null) lastCenter.current = center;
   const at = useGlide(lastCenter.current);
   const shown = useGlide(center === null ? 0 : 1);
-  const { line, fill } = paths(geometry, at.value, at.speed, vertical, shown.value);
+  const { line, fill, endAt, fadeOut } = paths(geometry, at.value, at.speed, vertical, shown.value);
 
   const size = vertical
     ? { width: geometry.thickness, height: geometry.length }
     : { width: geometry.length, height: geometry.thickness };
   const span = Math.max(1, geometry.length);
   const a = geometry.from / span;
-  const b = geometry.to / span;
-  const end = geometry.wrapEnd ? (geometry.length - INSET) / span : b;
+  const end = endAt / span;
 
   return (
     <svg aria-hidden className="pointer-events-none absolute left-0 top-0 overflow-visible" {...size}>
@@ -160,8 +190,8 @@ export function ArchLine({
         >
           <stop offset={Math.max(0, a)} stopColor="rgb(var(--k-accent))" stopOpacity={geometry.fadeIn ? 0 : 1} />
           <stop offset={Math.min(1, a + geometry.fadeIn / span)} stopColor="rgb(var(--k-accent))" stopOpacity={1} />
-          <stop offset={Math.max(0, end - geometry.fadeOut / span)} stopColor="rgb(var(--k-accent))" stopOpacity={1} />
-          <stop offset={Math.min(1, end)} stopColor="rgb(var(--k-accent))" stopOpacity={geometry.fadeOut ? 0 : 1} />
+          <stop offset={Math.max(0, end - fadeOut / span)} stopColor="rgb(var(--k-accent))" stopOpacity={1} />
+          <stop offset={Math.min(1, end)} stopColor="rgb(var(--k-accent))" stopOpacity={fadeOut ? 0 : 1} />
         </linearGradient>
         <linearGradient id={`f${id}`} x1={vertical ? '1' : '0'} y1="0" x2="0" y2={vertical ? '0' : '1'}>
           <stop offset="0" stopColor="rgb(var(--k-accent))" stopOpacity={0.13} />

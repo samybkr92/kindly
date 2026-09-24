@@ -163,7 +163,7 @@ export function AppNav({
         to: dock.track.length - dock.track.thickness / 2,
         wrapEnd: true,
         fadeIn: 0,
-        fadeOut: 16,
+        fadeOut: 22,
       }
     : null;
   const railGeo: ArchGeometry | null = rail.track
@@ -189,7 +189,7 @@ export function AppNav({
         >
           <div
             ref={dock.box}
-            className="k-dock pointer-events-auto relative flex h-[66px] w-full max-w-[460px] items-center rounded-full pl-[7px] pr-[42px]"
+            className="k-dock pointer-events-auto relative flex h-[66px] w-full max-w-[460px] items-center rounded-full pl-[7px] pr-5"
           >
             {dockGeo && (
               <ArchLine geometry={dockGeo} center={dockActive >= 0 ? dock.track!.centers[dockActive + 1] : null} />
@@ -220,7 +220,7 @@ export function AppNav({
                       href={item.href}
                       aria-current={on ? 'page' : undefined}
                       aria-label={item.key === 'inbox' ? inboxLabel : undefined}
-                      className="flex h-[64px] flex-col items-center justify-center"
+                      className="flex h-[64px] flex-col items-center justify-center pt-2"
                     >
                       <span
                         className={`relative transition-[color,transform] duration-300 ${
@@ -236,7 +236,7 @@ export function AppNav({
                         style={{ transform: on ? 'scale(1)' : 'scale(0)', opacity: on ? 1 : 0 }}
                       />
                       <span
-                        className={`mt-[2px] max-w-full truncate px-0.5 text-[clamp(9.5px,2.8vw,10.5px)] leading-tight transition-colors duration-300 ${
+                        className={`mt-[2px] max-w-full truncate text-[clamp(9.5px,2.8vw,10.5px)] leading-tight tracking-[-0.015em] transition-colors duration-300 ${
                           on ? 'font-bold text-ink' : 'font-medium text-muted'
                         }`}
                       >
