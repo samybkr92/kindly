@@ -2,9 +2,7 @@ import 'server-only';
 import type { Collection } from 'mongodb';
 import { getDb } from './client';
 import type {
-  AchievementDoc, BlockDoc, BoardDoc, BoardPostDoc, CommentDoc,
-  ConversationDoc, EmailTokenDoc, FollowDoc, LikeDoc, MessageDoc, PostDoc,
-  ProfileDoc, RateLimitDoc, ReportDoc, RepostDoc, StoryDoc, UserDoc,
+  AchievementDoc, BlockDoc, BoardDoc, BoardPostDoc, CommentDoc, ConversationDoc, EmailTokenDoc, FollowDoc, LikeDoc, MessageDoc, PostDoc, ProfileDoc, RateLimitDoc, ReportDoc, RepostDoc, StoryDoc, UserDoc, CallSignalDoc, UploadChunkDoc,
 } from './types';
 
 export { COLLECTIONS } from './names';
@@ -31,3 +29,5 @@ export const blocks        = () => col<BlockDoc>(COLLECTIONS.blocks);
 export const users         = () => col<UserDoc>(COLLECTIONS.users);
 export const emailTokens   = () => col<EmailTokenDoc>(COLLECTIONS.emailTokens);
 export const rateLimits    = () => col<RateLimitDoc>(COLLECTIONS.rateLimits);
+export const callSignals   = () => col<CallSignalDoc>(COLLECTIONS.callSignals);
+export const uploadChunks  = () => col<UploadChunkDoc>(COLLECTIONS.uploadChunks);

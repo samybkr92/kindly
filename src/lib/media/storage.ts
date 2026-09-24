@@ -1,6 +1,7 @@
 import 'server-only';
-import { ObjectId, GridFSBucket, type GridFSFile } from 'mongodb';
+import { Binary, ObjectId, GridFSBucket, type GridFSFile } from 'mongodb';
 import { getDb } from '@/lib/db/client';
+import { uploadChunks } from '@/lib/db/collections';
 import { sniffMime, isImage, type SniffedType } from './sniff';
 
 /**
@@ -18,7 +19,7 @@ export const MEDIA_KINDS = {
   banner: { maxBytes: 10 * 1024 * 1024, allows: 'image' },
   post: { maxBytes: 50 * 1024 * 1024, allows: 'both' },
   story: { maxBytes: 50 * 1024 * 1024, allows: 'both' },
-  message: { maxBytes: 10 * 1024 * 1024, allows: 'image' },
+  message: { maxBytes: 50 * 1024 * 1024, allows: 'both' },
 } as const;
 
 export type MediaKind = keyof typeof MEDIA_KINDS;
@@ -166,6 +167,73 @@ export async function resolveOwnMedia(
     });
   }
   return out;
+}
+
+/**
+ * A chat attachment must be the sender's own upload, made FOR THIS
+ * conversation — not merely any file they own. Returns its real type.
+ */
+export async function resolveMessageMedia(
+  url: string,
+  ownerId: string,
+  conversationId: string
+): Promise<'image' | 'video' | null> {
+  const id = mediaIdFromUrl(url);
+  if (!id) return null;
+  const file = await findMedia(id);
+  const meta = file?.metadata as MediaMetadata | undefined;
+  if (!file || !meta || meta.ownerId !== ownerId || meta.kind !== 'message') return null;
+  if (meta.conversationId !== conversationId) return null;
+  return String(file.contentType ?? '').startsWith('video/') ? 'video' : 'image';
+}
+
+// ---------------------------------------------------------------------------
+// Chunked uploads
+//
+// A serverless function refuses request bodies over ~4.5MB, which is most
+// phone videos. Large files therefore arrive in pieces: each piece is parked
+// in uploadChunks (TTL one hour), and a final call joins them and hands the
+// whole file to storeMedia — which sniffs, size-checks and stores it exactly
+// as a single-request upload would.
+// ---------------------------------------------------------------------------
+
+export const CHUNK_BYTES = 3.5 * 1024 * 1024;
+const MAX_CHUNKS = Math.ceil(VIDEO_MAX_BYTES / CHUNK_BYTES);
+
+export async function putChunk(
+  ownerId: ObjectId,
+  uploadId: string,
+  index: number,
+  bytes: Buffer
+): Promise<void> {
+  if (!/^[a-f0-9]{24}$/.test(uploadId)) throw new MediaError('Bad upload id.');
+  if (!Number.isInteger(index) || index < 0 || index >= MAX_CHUNKS) throw new MediaError('Bad chunk.');
+  if (bytes.byteLength === 0 || bytes.byteLength > CHUNK_BYTES) throw new MediaError('Bad chunk size.');
+
+  const col = await uploadChunks();
+  const now = new Date();
+  await col.updateOne(
+    { uploadId, ownerId, index },
+    {
+      $set: { data: new Binary(bytes), createdAt: now, expiresAt: new Date(now.getTime() + 3600e3) },
+      $setOnInsert: { uploadId, ownerId, index },
+    },
+    { upsert: true }
+  );
+}
+
+/** Joins an upload's pieces in order. Every piece must be present. */
+export async function takeChunks(ownerId: ObjectId, uploadId: string, total: number): Promise<Buffer> {
+  if (!/^[a-f0-9]{24}$/.test(uploadId)) throw new MediaError('Bad upload id.');
+  if (!Number.isInteger(total) || total < 1 || total > MAX_CHUNKS) throw new MediaError('Bad chunk count.');
+
+  const col = await uploadChunks();
+  const rows = await col.find({ uploadId, ownerId }).sort({ index: 1 }).toArray();
+  if (rows.length !== total || rows.some((r, i) => r.index !== i)) {
+    throw new MediaError('Part of the upload is missing. Try again.');
+  }
+  await col.deleteMany({ uploadId, ownerId });
+  return Buffer.concat(rows.map((r) => Buffer.from(r.data.buffer)));
 }
 
 /** Extracts an id from a /api/media/<id> url, for deletes. */

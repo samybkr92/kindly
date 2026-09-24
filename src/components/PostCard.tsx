@@ -1,13 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import type { PublicPost } from '@/lib/db/dto';
 import { toggleLikeAction, toggleRepostAction, deletePostAction } from '@/app/actions/posts';
 import { Avatar } from './ui/primitives';
 import { SpotifyEmbed } from './SpotifyEmbed';
 import { timeAgo } from '@/lib/format';
 import { MediaCarousel } from './MediaCarousel';
+import { RichText } from './RichText';
+import { SaveButton } from './SaveButton';
+import { ShareButton } from './ShareButton';
 import { CommentIcon, HeartIcon, MoreIcon, RepostIcon } from './ui/icons';
 
 /**
@@ -18,13 +21,10 @@ export function PostCard({
   post,
   viewerId,
   onOpenReport,
-  linkMedia = true,
 }: {
   post: PublicPost;
   viewerId: string | null;
   onOpenReport?: (postId: string) => void;
-  /** Off on the post page itself, where tapping the photo has nowhere to go. */
-  linkMedia?: boolean;
 }) {
   const [liked, setLiked] = useState(post.viewerHasLiked);
   const [likeCount, setLikeCount] = useState(post.likeCount);
@@ -32,7 +32,24 @@ export function PostCard({
   const [repostCount, setRepostCount] = useState(post.repostCount);
   const [deleted, setDeleted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const lastTap = useRef(0);
   const [, startTransition] = useTransition();
+
+  // Double-tap (or double-click) the photo to like it, Instagram-style. A
+  // second double-tap never un-likes; the heart blooms either way. Swipes
+  // through a carousel cancel the pointer, so they never count as taps.
+  function onMediaTap(e: React.PointerEvent) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const now = Date.now();
+    if (now - lastTap.current < 320) {
+      lastTap.current = 0;
+      setBurst((b) => b + 1);
+      if (!liked && viewerId) like();
+    } else {
+      lastTap.current = now;
+    }
+  }
 
   const isMine = viewerId === post.author.id;
   if (deleted) return null;
@@ -88,12 +105,18 @@ export function PostCard({
 
       {/* Image first: the author and the menu float on the photo as dark
           glass, which stays legible on any picture in any mode. */}
-      <div className="relative">
-        <MediaCarousel
-          media={post.media}
-          alt={post.caption ?? ''}
-          href={linkMedia ? `/p/${post.id}` : undefined}
-        />
+      <div className="relative" onPointerUp={onMediaTap}>
+        <MediaCarousel media={post.media} alt={post.caption ?? ''} />
+
+        {burst > 0 && (
+          <span
+            key={burst}
+            aria-hidden
+            className="k-heart-burst pointer-events-none absolute inset-0 flex items-center justify-center text-white drop-shadow-[0_6px_18px_rgb(0_0_0/0.45)]"
+          >
+            <HeartIcon size={104} filled />
+          </span>
+        )}
 
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
           <Link
@@ -187,10 +210,26 @@ export function PostCard({
             <CommentIcon size={18} />
             <span>{post.commentCount}</span>
           </Link>
+
+          <div className="ml-auto flex items-center gap-2">
+            {viewerId && (
+              <SaveButton
+                postId={post.id}
+                className={`${pill} !px-3 bg-ink/[0.06] text-ink/80 hover:bg-ink/10`}
+              />
+            )}
+            <ShareButton
+              path={`/p/${post.id}`}
+              title={post.caption?.slice(0, 80) || `Post by ${post.author.displayName}`}
+              className={`${pill} !px-3 bg-ink/[0.06] text-ink/80 hover:bg-ink/10`}
+            />
+          </div>
         </div>
 
         {post.caption && (
-          <p className="whitespace-pre-wrap text-[15px] leading-[1.5] text-ink">{post.caption}</p>
+          <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.5] text-ink">
+            <RichText text={post.caption} />
+          </p>
         )}
 
         {post.songUrl && <SpotifyEmbed url={post.songUrl} />}

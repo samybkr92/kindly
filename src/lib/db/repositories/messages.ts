@@ -1,6 +1,9 @@
 import 'server-only';
+import type { VibeId } from '@/lib/validation/schemas';
 import { ObjectId } from 'mongodb';
 import { conversations, messages, profiles } from '../collections';
+import type { MessageDoc } from '../types';
+import { deleteMedia, mediaIdFromUrl } from '@/lib/media/storage';
 import {
   toPublicConversation, toPublicMessage,
   type PublicConversation, type PublicMessage,
@@ -67,6 +70,18 @@ export async function startConversation(
   return res._id.toHexString();
 }
 
+/** One line for the inbox, the way Instagram words it. */
+function previewOf(m: MessageDoc, viewerId: ObjectId): string {
+  const mine = m.senderId.equals(viewerId);
+  if (m.call) return m.content ?? 'Call';
+  if (m.event) return `${mine ? 'You' : 'They'} ${m.content ?? 'changed the vibe'}`;
+  if (m.mediaUrl) {
+    const what = m.mediaType === 'video' ? 'a video' : 'a photo';
+    return mine ? `You sent ${what}` : `Sent ${what}`;
+  }
+  return mine ? `You: ${m.content ?? ''}` : (m.content ?? '');
+}
+
 /** The viewer's inbox. Threads with a blocked participant are hidden. */
 export async function listConversations(viewerId: ObjectId): Promise<PublicConversation[]> {
   const [cCol, mCol, pCol] = await Promise.all([conversations(), messages(), profiles()]);
@@ -92,10 +107,14 @@ export async function listConversations(viewerId: ObjectId): Promise<PublicConve
 
   const [others, lastMessages, unreadRows] = await Promise.all([
     pCol.find({ _id: { $in: otherIds } }).toArray(),
+    // The newest live message of each thread, however quiet the thread.
     mCol
-      .find({ conversationId: { $in: convs.map((c) => c._id) } })
-      .sort({ createdAt: -1 })
-      .limit(convs.length * 3)
+      .aggregate<MessageDoc>([
+        { $match: { conversationId: { $in: convs.map((c) => c._id) }, unsentAt: { $exists: false } } },
+        { $sort: { conversationId: 1, createdAt: -1 } },
+        { $group: { _id: '$conversationId', doc: { $first: '$$ROOT' } } },
+        { $replaceWith: '$doc' },
+      ])
       .toArray(),
     mCol
       .aggregate<{ _id: ObjectId; count: number }>([
@@ -104,6 +123,7 @@ export async function listConversations(viewerId: ObjectId): Promise<PublicConve
             conversationId: { $in: convs.map((c) => c._id) },
             senderId: { $ne: viewerId },
             readAt: { $exists: false },
+            unsentAt: { $exists: false },
           },
         },
         { $group: { _id: '$conversationId', count: { $sum: 1 } } },
@@ -114,13 +134,7 @@ export async function listConversations(viewerId: ObjectId): Promise<PublicConve
   const otherById = new Map(others.map((o) => [o._id.toHexString(), o]));
   const unreadByConv = new Map(unreadRows.map((u) => [u._id.toHexString(), u.count]));
 
-  const previewByConv = new Map<string, string>();
-  for (const m of lastMessages) {
-    const k = m.conversationId.toHexString();
-    if (!previewByConv.has(k)) {
-      previewByConv.set(k, m.content ?? (m.mediaUrl ? 'Sent a photo' : ''));
-    }
-  }
+  const previewByConv = new Map(lastMessages.map((m) => [m.conversationId.toHexString(), previewOf(m, viewerId)]));
 
   return convs
     .map((c) => {
@@ -140,7 +154,7 @@ export async function listConversations(viewerId: ObjectId): Promise<PublicConve
 export async function getConversation(
   conversationId: ObjectId,
   viewerId: ObjectId
-): Promise<{ other: PublicConversation['other']; blocked: boolean } | null> {
+): Promise<{ other: PublicConversation['other']; blocked: boolean; vibe: VibeId } | null> {
   // Participation is checked before anything else is read.
   await assertConversationParticipant(conversationId, viewerId);
 
@@ -161,6 +175,7 @@ export async function getConversation(
       avatarUrl: other.avatarUrl ?? null,
     },
     blocked: await conversationHasBlock(conversationId, viewerId),
+    vibe: conv.vibe ?? 'default',
   };
 }
 
@@ -174,7 +189,11 @@ export async function listMessages(
 
   const col = await messages();
   const docs = await col
-    .find({ conversationId, ...(before ? { createdAt: { $lt: before } } : {}) })
+    .find({
+      conversationId,
+      unsentAt: { $exists: false },
+      ...(before ? { createdAt: { $lt: before } } : {}),
+    })
     .sort({ createdAt: -1 })
     .limit(Math.min(limit, 100))
     .toArray();
@@ -185,7 +204,7 @@ export async function listMessages(
 export async function sendMessage(
   viewerId: ObjectId,
   conversationId: ObjectId,
-  input: { content?: string; mediaUrl?: string }
+  input: { content?: string; mediaUrl?: string; mediaType?: 'image' | 'video' }
 ): Promise<PublicMessage> {
   await assertConversationParticipant(conversationId, viewerId);
 
@@ -205,7 +224,7 @@ export async function sendMessage(
     conversationId,
     senderId: viewerId,
     ...(input.content?.trim() ? { content: input.content.trim() } : {}),
-    ...(input.mediaUrl ? { mediaUrl: input.mediaUrl } : {}),
+    ...(input.mediaUrl ? { mediaUrl: input.mediaUrl, mediaType: input.mediaType ?? 'image' } : {}),
     createdAt: now,
   };
 
@@ -213,6 +232,64 @@ export async function sendMessage(
   await cCol.updateOne({ _id: conversationId }, { $set: { lastMessageAt: now } });
 
   return toPublicMessage(doc, viewerId);
+}
+
+/**
+ * Sets a conversation's vibe and posts a line saying so, the way Instagram
+ * does — the line is what tells the other person, live, to repaint.
+ */
+export async function setConversationVibe(
+  conversationId: ObjectId,
+  viewerId: ObjectId,
+  vibe: VibeId,
+  label: string
+): Promise<PublicMessage> {
+  await assertConversationParticipant(conversationId, viewerId);
+  if (await conversationHasBlock(conversationId, viewerId)) {
+    throw new AuthzError('You cannot change this conversation.', 403);
+  }
+  const [mCol, cCol] = await Promise.all([messages(), conversations()]);
+  const now = new Date();
+  await cCol.updateOne({ _id: conversationId }, { $set: { vibe, lastMessageAt: now } });
+  const doc = {
+    _id: new ObjectId(),
+    conversationId,
+    senderId: viewerId,
+    content: `changed the vibe to ${label}`,
+    event: { type: 'vibe' as const, vibe },
+    createdAt: now,
+  };
+  await mCol.insertOne(doc);
+  return toPublicMessage(doc, viewerId);
+}
+
+/** A call's line in the thread. Written once, by the caller's side. */
+export async function logCall(
+  conversationId: ObjectId,
+  callerId: ObjectId,
+  call: { media: 'audio' | 'video'; status: 'missed' | 'declined' | 'ended'; durationSec?: number }
+): Promise<PublicMessage> {
+  await assertConversationParticipant(conversationId, callerId);
+  const kind = call.media === 'video' ? 'Video call' : 'Voice call';
+  const secs = Math.max(0, Math.round(call.durationSec ?? 0));
+  const content =
+    call.status === 'missed' ? `Missed ${kind.toLowerCase()}`
+    : call.status === 'declined' ? `${kind} declined`
+    : `${kind} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+
+  const [mCol, cCol] = await Promise.all([messages(), conversations()]);
+  const now = new Date();
+  const doc = {
+    _id: new ObjectId(),
+    conversationId,
+    senderId: callerId,
+    content,
+    call: { media: call.media, status: call.status, ...(call.status === 'ended' ? { durationSec: secs } : {}) },
+    createdAt: now,
+  };
+  await mCol.insertOne(doc);
+  await cCol.updateOne({ _id: conversationId }, { $set: { lastMessageAt: now } });
+  return toPublicMessage(doc, callerId);
 }
 
 /**
@@ -230,20 +307,54 @@ export async function markConversationRead(
 
   const col = await messages();
   const res = await col.updateMany(
-    { conversationId, senderId: { $ne: viewerId }, readAt: { $exists: false } },
+    { conversationId, senderId: { $ne: viewerId }, readAt: { $exists: false }, unsentAt: { $exists: false } },
     { $set: { readAt: new Date() } }
   );
   return res.modifiedCount;
 }
 
-export async function deleteMessage(messageId: ObjectId, viewerId: ObjectId): Promise<void> {
+/** Double-tap: hearts a message in a thread the viewer is in, or takes it back. */
+export async function toggleMessageHeart(messageId: ObjectId, viewerId: ObjectId): Promise<PublicMessage> {
+  const col = await messages();
+  const doc = await col.findOne({ _id: messageId });
+  if (!doc) throw new AuthzError('Message not found.', 404);
+  await assertConversationParticipant(doc.conversationId, viewerId);
+  if (doc.unsentAt || doc.call || doc.event) throw new AuthzError('That line cannot be liked.', 400);
+  if (await conversationHasBlock(doc.conversationId, viewerId)) {
+    throw new AuthzError('You cannot react in this conversation.', 403);
+  }
+
+  const has = doc.hearts?.some((h) => h.equals(viewerId));
+  const next = await col.findOneAndUpdate(
+    { _id: messageId },
+    has ? { $pull: { hearts: viewerId } } : { $addToSet: { hearts: viewerId } },
+    { returnDocument: 'after' }
+  );
+  if (!next) throw new AuthzError('Message not found.', 404);
+  return toPublicMessage(next, viewerId);
+}
+
+/**
+ * Unsends one of the viewer's own messages, for both people. The text and any
+ * attachment are destroyed now; what remains is an empty, flagged shell whose
+ * update tells the other person's open thread to drop it.
+ */
+export async function unsendMessage(messageId: ObjectId, viewerId: ObjectId): Promise<void> {
   const col = await messages();
   const doc = await col.findOne({ _id: messageId });
   if (!doc) throw new AuthzError('Message not found.', 404);
   if (!doc.senderId.equals(viewerId)) {
-    throw new AuthzError('You can only delete your own messages.', 403);
+    throw new AuthzError('You can only unsend your own messages.', 403);
   }
-  await col.deleteOne({ _id: messageId });
+  if (doc.call || doc.event) throw new AuthzError('That line cannot be unsent.', 400);
+  if (doc.unsentAt) return;
+
+  await col.updateOne(
+    { _id: messageId, senderId: viewerId },
+    { $set: { unsentAt: new Date() }, $unset: { content: '', mediaUrl: '', mediaType: '' } }
+  );
+  const fileId = doc.mediaUrl ? mediaIdFromUrl(doc.mediaUrl) : null;
+  if (fileId) await deleteMedia(fileId);
 }
 
 export async function totalUnread(viewerId: ObjectId): Promise<number> {
@@ -258,5 +369,6 @@ export async function totalUnread(viewerId: ObjectId): Promise<number> {
     conversationId: { $in: convIds.map((c) => c._id) },
     senderId: { $ne: viewerId },
     readAt: { $exists: false },
+    unsentAt: { $exists: false },
   });
 }

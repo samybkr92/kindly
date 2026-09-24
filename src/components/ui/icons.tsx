@@ -221,3 +221,118 @@ export function SlidersIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export function BookmarkIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6.4 4.6h11.2v15.6L12 16.2l-5.6 4V4.6Z" fill={filled ? 'currentColor' : 'none'} />
+    </Svg>
+  );
+}
+
+export function ShareIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 14.6V3.8M8.2 7.4 12 3.6l3.8 3.8" />
+      <path d="M7.6 10.4H6.4a1.6 1.6 0 0 0-1.6 1.6v6.8a1.6 1.6 0 0 0 1.6 1.6h11.2a1.6 1.6 0 0 0 1.6-1.6V12a1.6 1.6 0 0 0-1.6-1.6h-1.2" />
+    </Svg>
+  );
+}
+
+export function PhoneIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        d="M6.6 3.6h2.6l1.4 4-2 1.3a11.6 11.6 0 0 0 6.5 6.5l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.8a2 2 0 0 1 2-2.2Z"
+        fill={filled ? 'currentColor' : 'none'}
+      />
+    </Svg>
+  );
+}
+
+export function VideoIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="2.8" y="6" width="13" height="12" rx="3" />
+      <path d="m15.8 10.4 5.4-3.2v9.6l-5.4-3.2" />
+    </Svg>
+  );
+}
+
+export function MicIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.4 11a6.6 6.6 0 0 0 13.2 0M12 17.6v3.2" />
+    </Svg>
+  );
+}
+
+export function MicOffIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M15 9.4V6a3 3 0 0 0-5.8-1M9 9v2a3 3 0 0 0 4.8 2.4M5.4 11a6.6 6.6 0 0 0 10.8 5.1M18.6 11a6.5 6.5 0 0 1-.5 2.5M12 17.6v3.2M3.6 3.6l16.8 16.8" />
+    </Svg>
+  );
+}
+
+export function CameraOffIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M10 6h2.8a3 3 0 0 1 3 3v1.4l5.4-3.2v9.6l-2.6-1.5M15.8 15v0a3 3 0 0 1-3 3H5.8a3 3 0 0 1-3-3V9a3 3 0 0 1 2.4-2.9M3.6 3.6l16.8 16.8" />
+    </Svg>
+  );
+}
+
+export function PaperclipIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="m20 11.6-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />
+    </Svg>
+  );
+}
+
+export function PaletteIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3.4a8.6 8.6 0 0 0 0 17.2c1.2 0 1.8-.9 1.8-1.8 0-1.3-1.2-1.6-1.2-2.8 0-1 .8-1.6 1.8-1.6h2a4.2 4.2 0 0 0 4.2-4.2C20.6 6.6 16.8 3.4 12 3.4Z" />
+      <circle cx="7.8" cy="11.4" r="1.1" />
+      <circle cx="10.4" cy="7.4" r="1.1" />
+      <circle cx="15" cy="7.6" r="1.1" />
+    </Svg>
+  );
+}
+
+export function SendIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 19.4V5.2M6.2 10.8 12 5l5.8 5.8" />
+    </Svg>
+  );
+}
+
+export function CopyIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="8.4" y="8.4" width="11.6" height="11.6" rx="2.6" />
+      <path d="M15.6 8.4V6.6A2.6 2.6 0 0 0 13 4H6.6A2.6 2.6 0 0 0 4 6.6V13a2.6 2.6 0 0 0 2.6 2.6h1.8" />
+    </Svg>
+  );
+}
+
+export function UndoIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M9 14.4 4.4 9.8 9 5.2" />
+      <path d="M4.6 9.8h9.6a5.4 5.4 0 0 1 0 10.8H11" />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="m6 9.4 6 6 6-6" />
+    </Svg>
+  );
+}

@@ -35,7 +35,7 @@ export default async function BoardPage({ params }: { params: { boardId: string 
   ]);
 
   return (
-    <div data-theme={owner?.themePreset ?? 'dark'} className="min-h-dvh bg-bg text-ink">
+    <div data-theme={owner?.themePreset ?? 'dark'} className="min-h-lvh bg-bg text-ink">
       <main className="k-enter mx-auto w-full max-w-2xl px-4 py-6">
         <h1 className="font-display text-2xl text-ink">{found.board.title}</h1>
         {owner && (

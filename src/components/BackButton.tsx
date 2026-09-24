@@ -15,7 +15,7 @@ export function BackButton({ fallback, className = '' }: { fallback: string; cla
       type="button"
       aria-label="Back"
       onClick={() => (window.history.length > 1 ? router.back() : router.push(fallback))}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 ${className}`}
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${className}`}
     >
       <BackIcon size={20} />
     </button>

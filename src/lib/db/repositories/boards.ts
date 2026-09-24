@@ -83,6 +83,23 @@ export async function createBoard(
   return id.toHexString();
 }
 
+/**
+ * The owner's boards, newest first, each marked with whether it already holds
+ * `postId` — what the Save menu on a post shows.
+ */
+export async function boardsForPost(
+  ownerId: ObjectId,
+  postId: ObjectId
+): Promise<{ id: string; title: string; saved: boolean }[]> {
+  const [col, bpCol] = await Promise.all([boards(), boardPosts()]);
+  const [mine, holding] = await Promise.all([
+    col.find({ ownerId }).sort({ createdAt: -1 }).limit(100).toArray(),
+    bpCol.find({ ownerId, postId }).project<{ boardId: ObjectId }>({ boardId: 1 }).toArray(),
+  ]);
+  const saved = new Set(holding.map((h) => h.boardId.toHexString()));
+  return mine.map((b) => ({ id: b._id.toHexString(), title: b.title, saved: saved.has(b._id.toHexString()) }));
+}
+
 export async function deleteBoard(boardId: ObjectId, viewerId: ObjectId): Promise<void> {
   const [col, bpCol] = await Promise.all([boards(), boardPosts()]);
   const doc = await col.findOne({ _id: boardId });

@@ -9,6 +9,8 @@ import { toObjectId } from '@/lib/db/dto';
 import { Avatar } from '@/components/ui/primitives';
 import { SlidersIcon } from '@/components/ui/icons';
 import { BackButton } from '@/components/BackButton';
+import { RichText } from '@/components/RichText';
+import { ShareButton } from '@/components/ShareButton';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileActions } from './ProfileActions';
 
@@ -70,7 +72,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
   const chip = 'k-chip-photo flex h-10 items-center rounded-full text-[13px] font-semibold';
 
   return (
-    <div data-theme={profile.themePreset} className="min-h-dvh bg-bg text-ink">
+    <div data-theme={profile.themePreset} className="min-h-lvh bg-bg text-ink">
       <main className="k-enter relative mx-auto w-full max-w-2xl pb-16">
         {/* The cover: photo (or a mode-toned field), a scrim under the top
             bar, and a fade into the page at the bottom. */}
@@ -99,11 +101,15 @@ export default async function ProfilePage({ params }: { params: { username: stri
           )}
           <span className={`${chip} min-w-0 truncate px-4`}>@{profile.username}</span>
           {isSelf ? (
-            <Link href="/settings" className={`${chip} px-4 transition-transform active:scale-95`}>
+            <Link href="/settings" className={`${chip} px-4 transition-transform`}>
               Edit profile
             </Link>
           ) : (
-            <span className="w-10" aria-hidden />
+            <ShareButton
+              path={`/u/${profile.username}`}
+              title={`${profile.displayName} on kindly`}
+              className={`${chip} w-10 justify-center`}
+            />
           )}
         </div>
 
@@ -129,7 +135,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
             {profile.bio && (
               <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-ink/90">
-                {profile.bio}
+                <RichText text={profile.bio} />
               </p>
             )}
 

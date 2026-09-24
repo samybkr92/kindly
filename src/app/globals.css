@@ -127,12 +127,34 @@ html:has([data-app-theme='beige']) {
   color-scheme: light;
 }
 
-/* The backdrop paints the document and every themed shell (app, profile,
-   board), fixed so the glass has something still to blur against. */
-html:has([data-app-theme]) body,
-[data-theme].bg-bg {
+/* The viewer's backdrop lives on ONE fixed layer behind everything, painted
+   once. (It used to be background-attachment: fixed on the body and the app
+   shell — which phones re-paint on every scroll frame, so the ground visibly
+   shifted and juddered under the bars.) The app shell goes transparent so the
+   layer shows through; a profile shown in its owner's mode paints its own.
+   It is sized to the LARGE viewport, not pinned to the bottom edge: as a
+   phone's toolbar slides in and out on scroll, a bottom-pinned layer resizes
+   and its gradient visibly stretches; a 100lvh one never changes size. */
+html:has([data-app-theme]) body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background-color: rgb(var(--k-bg));
   background-image: var(--k-backdrop);
-  background-attachment: fixed;
+}
+
+[data-app-theme].bg-bg {
+  background-color: transparent;
+}
+
+[data-theme].bg-bg:not([data-app-theme]) {
+  background-image: var(--k-backdrop);
 }
 
 /* Photo-less avatars carry a per-person hue; true black has no hues, and
@@ -170,9 +192,10 @@ html:has([data-app-theme]) body,
   color: rgb(var(--k-active-ink));
 }
 
-/* A spring for things that slide between positions. */
+/* A smooth glide for highlights that move between positions — no overshoot,
+   so nothing appears to wobble. */
 .k-slide {
-  transition: transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1), width 300ms ease;
+  transition: transform 260ms cubic-bezier(0.2, 0, 0, 1), width 260ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* The frosted panel that floats over a profile's photo. */
@@ -240,9 +263,16 @@ html:has([data-app-theme]) body,
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  /* No rubber-band bounce: scrolling past the top or bottom used to drag the
+     whole page — header, dock, background — with it on phones and trackpads. */
+  overscroll-behavior: none;
+  /* Always reserve the scrollbar's width, so centred content doesn't jump
+     sideways between short pages and long ones on desktop. */
+  scrollbar-gutter: stable;
 }
 
 body {
+  overscroll-behavior: none;
   background-color: rgb(var(--k-bg));
   color: rgb(var(--k-ink));
   font-family: var(--k-font-body);
@@ -415,23 +445,86 @@ h2.font-display {
   }
 }
 
-/* Page entrance (k-enter on each page's <main>): each screen arrives with a short
-   rise instead of snapping in, which is most of what makes navigation feel
-   smooth rather than abrupt. Short enough never to feel like waiting. */
+/* Page entrance (k-enter on each page's <main>): each screen fades in rather
+   than snapping, which is most of what makes navigation feel smooth. Short
+   enough never to feel like waiting. */
 .k-enter {
-  /* backwards, not both: a transform left on the element after the animation
-     would make it the containing block for position:fixed overlays inside it
-     (story viewer, dialogs), pinning them to the page instead of the screen. */
-  animation: k-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  /* Opacity only: sliding content on every navigation read as the page
+     moving under your finger. */
+  animation: k-enter 180ms ease-out backwards;
 }
 
 @keyframes k-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .k-enter { animation: none; }
+}
+
+/* Double-tap to like: a heart blooms over the photo and fades. */
+.k-heart-burst {
+  animation: k-heart-burst 820ms cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards;
+}
+
+@keyframes k-heart-burst {
+  0%   { opacity: 0; transform: scale(0.3); }
+  18%  { opacity: 1; transform: scale(1.12); }
+  32%  { transform: scale(0.94); }
+  46%  { transform: scale(1); }
+  78%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.18) translateY(-14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-heart-burst { animation: k-heart-fade 600ms ease forwards; }
+  @keyframes k-heart-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+}
+
+/* A ringing call: soft rings breathe out from the caller's photo. */
+.k-ring-pulse {
+  animation: k-ring-pulse 1.6s ease-out infinite;
+}
+
+@keyframes k-ring-pulse {
+  0%   { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.28), 0 0 0 0 rgb(255 255 255 / 0.14); }
+  100% { box-shadow: 0 0 0 26px rgb(255 255 255 / 0), 0 0 0 52px rgb(255 255 255 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-ring-pulse { animation: none; }
+}
+
+/* Sheets rise from the bottom edge. */
+.k-sheet {
+  animation: k-sheet 280ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes k-sheet {
+  from { transform: translateY(28px); opacity: 0.4; }
+  to   { transform: none; opacity: 1; }
+}
+
+/* Someone is typing: three dots bob in turn. */
+.k-typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: k-typing 1.2s ease-in-out infinite;
+}
+.k-typing span:nth-child(2) { animation-delay: 0.15s; }
+.k-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes k-typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+  30%           { transform: translateY(-4px); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-sheet { animation: none; }
+  .k-typing span { animation: none; opacity: 0.6; }
 }
 
 /* A like should feel like it registered. Scale only — no colour flash, which

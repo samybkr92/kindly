@@ -19,6 +19,8 @@ export const LIMITS = {
   // A post carries up to 10 files, so this allows a dozen full carousels.
   upload:  { max: 120, windowMs: 60 * 60 * 1000 },
   report:  { max: 10,  windowMs: 60 * 60 * 1000 },
+  // Call signalling: ICE candidates arrive in bursts of dozens per call.
+  signal:  { max: 400, windowMs: 60 * 1000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

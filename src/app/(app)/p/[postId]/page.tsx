@@ -33,7 +33,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
     <>
     <TopBar title="Post" back="/feed" />
     <main className="k-enter mx-auto w-full max-w-xl px-4 pb-5 pt-1">
-      <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} linkMedia={false} />
+      <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} />
 
       <div className="mt-6">
         <CommentSection postId={post.id} initial={comments} signedIn={Boolean(viewerId)} />

@@ -4,6 +4,8 @@ import { getOwnProfile } from '@/lib/db/repositories/profiles';
 import { totalUnread } from '@/lib/db/repositories/messages';
 import { hasUnseenActivity } from '@/lib/db/repositories/activity';
 import { AppNav } from '@/components/AppNav';
+import { CallProvider } from '@/components/call/CallProvider';
+import { Shortcuts } from '@/components/Shortcuts';
 import { VerifyBanner } from '@/components/VerifyBanner';
 import { users } from '@/lib/db/collections';
 import { emailConfigured } from '@/lib/auth/mailer';
@@ -25,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // than a redirect, because those pages are meant to be linkable to anyone.
   // Middleware gates the private routes; each page re-checks for itself.
   if (!userId) {
-    return <div className="min-h-dvh">{children}</div>;
+    return <div className="min-h-lvh">{children}</div>;
   }
 
   const profile = await getOwnProfile(userId);
@@ -54,10 +56,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div
       data-theme={profile.themePreset}
       data-app-theme={profile.themePreset}
-      className="min-h-dvh bg-bg pb-32 text-ink sm:pb-12 sm:pl-[92px]"
+      className="min-h-lvh bg-bg pb-32 text-ink sm:pb-12 sm:pl-[92px]"
     >
-      {needsVerify && account && <VerifyBanner email={account.email} />}
-      {children}
+      {/* Calls ring on every page, so the provider wraps the whole shell. */}
+      <CallProvider>
+        {needsVerify && account && <VerifyBanner email={account.email} />}
+        {children}
+      </CallProvider>
       <AppNav
         username={profile.username}
         avatarUrl={profile.avatarUrl}
@@ -66,6 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         mode={profile.themePreset}
         activity={unseenActivity}
       />
+      <Shortcuts username={profile.username} />
     </div>
   );
 }

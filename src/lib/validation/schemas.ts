@@ -36,6 +36,19 @@ export const LIMITS = {
 } as const;
 
 export const IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+/** Chat "vibes": a per-conversation look either participant can pick. */
+export const VIBE_IDS = [
+  'default', 'midnight', 'sunset', 'ocean', 'forest', 'rose', 'aurora', 'mono', 'paper', 'glass',
+] as const;
+export type VibeId = (typeof VIBE_IDS)[number];
+
+export const CALL_MEDIA = ['audio', 'video'] as const;
+export const CALL_STATUS = ['missed', 'declined', 'ended'] as const;
+// `typing` rides the same live channel: it is ephemeral, per-conversation and
+// addressed to the other participant, exactly like a call signal.
+export const CALL_SIGNALS = ['ring', 'accept', 'decline', 'busy', 'offer', 'answer', 'ice', 'end', 'typing'] as const;
+export type CallSignalKind = (typeof CALL_SIGNALS)[number];
 export const VIDEO_MIME = ['video/mp4', 'video/webm', 'video/quicktime'] as const;
 
 // Dark first: it is the default, so it is the first thing offered.

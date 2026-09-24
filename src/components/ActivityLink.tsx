@@ -7,7 +7,7 @@ export function ActivityLink({ unseen }: { unseen: boolean }) {
     <Link
       href="/activity"
       aria-label={unseen ? 'Activity, new' : 'Activity'}
-      className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink transition-transform active:scale-90"
+      className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink"
     >
       <HeartIcon size={25} />
       {unseen && (

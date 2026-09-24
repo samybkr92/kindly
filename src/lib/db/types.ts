@@ -1,3 +1,4 @@
+import type { CallSignalKind, VibeId } from '../validation/schemas';
 import type { ObjectId } from 'mongodb';
 
 /**
@@ -177,6 +178,8 @@ export interface ConversationDoc {
   participantKey: string;
   lastMessageAt: Date;
   createdAt: Date;
+  /** The chat's chosen look; absent means the app's own mode. */
+  vibe?: VibeId;
 }
 
 export interface MessageDoc {
@@ -185,8 +188,53 @@ export interface MessageDoc {
   senderId: ObjectId;
   content?: string;
   mediaUrl?: string;
+  /** From the stored file's sniffed bytes, never the client's claim. */
+  mediaType?: MediaType;
+  /** A call log line ("Voice call · 2:31", "Missed video call"). */
+  call?: { media: 'audio' | 'video'; status: 'missed' | 'declined' | 'ended'; durationSec?: number };
+  /** A thread event, e.g. someone changed the vibe. */
+  event?: { type: 'vibe'; vibe: VibeId };
   createdAt: Date;
   readAt?: Date;
+  /**
+   * Set when the sender unsends it. The text and media are removed at that
+   * moment; the empty shell stays only so the change reaches the other
+   * person's open thread live (the stream relays updates, not deletes).
+   */
+  unsentAt?: Date;
+  /** Who double-tapped it with a heart (at most the two participants). */
+  hearts?: ObjectId[];
+}
+
+/**
+ * One WebRTC signalling message between two people in a call. Short-lived:
+ * a TTL index removes it two minutes after it was sent.
+ */
+export interface CallSignalDoc {
+  _id: ObjectId;
+  callId: string;
+  conversationId: ObjectId;
+  fromId: ObjectId;
+  toId: ObjectId;
+  kind: CallSignalKind;
+  media: 'audio' | 'video';
+  /** SDP or an ICE candidate, JSON-encoded. */
+  payload?: string;
+  /** The caller as the callee should see them on the ringing screen. */
+  from: { username: string; displayName: string; avatarUrl: string | null };
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+/** One piece of a large upload, held until the pieces are joined (TTL 1h). */
+export interface UploadChunkDoc {
+  _id: ObjectId;
+  uploadId: string;
+  ownerId: ObjectId;
+  index: number;
+  data: import('mongodb').Binary;
+  createdAt: Date;
+  expiresAt: Date;
 }
 
 export interface ReportDoc {

@@ -100,9 +100,15 @@ export interface PublicMessage {
   senderId: string;
   content: string | null;
   mediaUrl: string | null;
+  mediaType: 'image' | 'video' | null;
+  call: MessageDoc['call'] | null;
+  event: MessageDoc['event'] | null;
   createdAt: string;
   readAt: string | null;
   isMine: boolean;
+  unsent: boolean;
+  hearts: number;
+  heartedByMe: boolean;
 }
 
 export interface PublicConversation {
@@ -249,9 +255,15 @@ export function toPublicMessage(m: MessageDoc, viewerId: ObjectId): PublicMessag
     senderId: m.senderId.toHexString(),
     content: m.content ?? null,
     mediaUrl: m.mediaUrl ?? null,
+    mediaType: m.mediaUrl ? (m.mediaType ?? 'image') : null,
+    call: m.call ?? null,
+    event: m.event ?? null,
     createdAt: m.createdAt.toISOString(),
     readAt: m.readAt ? m.readAt.toISOString() : null,
     isMine: m.senderId.equals(viewerId),
+    unsent: Boolean(m.unsentAt),
+    hearts: m.hearts?.length ?? 0,
+    heartedByMe: Boolean(m.hearts?.some((h) => h.equals(viewerId))),
   };
 }
 

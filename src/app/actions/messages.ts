@@ -6,9 +6,11 @@ import { requireUserId } from '@/lib/auth/guards';
 import { consumeRateLimit } from '@/lib/auth/rate-limit';
 import { toObjectId, type PublicMessage } from '@/lib/db/dto';
 import {
-  deleteMessage, markConversationRead, sendMessage, startConversation,
+  logCall, markConversationRead, sendMessage, setConversationVibe, startConversation, toggleMessageHeart, unsendMessage,
 } from '@/lib/db/repositories/messages';
-import { messageSchema } from '@/lib/validation/schemas';
+import { resolveMessageMedia } from '@/lib/media/storage';
+import { CALL_MEDIA, CALL_STATUS, VIBE_IDS, messageSchema } from '@/lib/validation/schemas';
+import { VIBES } from '@/lib/chat/vibes';
 import { guarded, ok, fail, type ActionResult } from './_result';
 
 export async function startConversationAction(
@@ -43,9 +45,18 @@ export async function sendMessageAction(
     const convId = toObjectId(parsed.data.conversationId);
     if (!convId) return fail('Conversation not found.');
 
+    // An attachment must be the sender's own upload made for this very
+    // conversation; its type comes from the stored bytes.
+    let mediaType: 'image' | 'video' | undefined;
+    if (parsed.data.mediaUrl) {
+      const real = await resolveMessageMedia(parsed.data.mediaUrl, userId.toHexString(), convId.toHexString());
+      if (!real) return fail('That attachment could not be sent. Try uploading it again.');
+      mediaType = real;
+    }
+
     const message = await sendMessage(userId, convId, {
       ...(parsed.data.content ? { content: parsed.data.content } : {}),
-      ...(parsed.data.mediaUrl ? { mediaUrl: parsed.data.mediaUrl } : {}),
+      ...(parsed.data.mediaUrl ? { mediaUrl: parsed.data.mediaUrl, mediaType } : {}),
     });
 
     revalidatePath('/messages');
@@ -64,12 +75,25 @@ export async function markReadAction(conversationId: string): Promise<ActionResu
   });
 }
 
-export async function deleteMessageAction(messageId: string): Promise<ActionResult> {
+/** Double-tap a message to heart it; again to take it back. */
+export async function toggleMessageHeartAction(messageId: string): Promise<ActionResult<PublicMessage>> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    await consumeRateLimit('message', userId.toHexString());
+    const id = toObjectId(messageId);
+    if (!id) return fail('Message not found.');
+    return ok(await toggleMessageHeart(id, userId));
+  });
+}
+
+/** Unsends one of your own messages, for both people. */
+export async function unsendMessageAction(messageId: string): Promise<ActionResult> {
   return guarded(async () => {
     const userId = await requireUserId();
     const id = toObjectId(messageId);
     if (!id) return fail('Message not found.');
-    await deleteMessage(id, userId);
+    await unsendMessage(id, userId);
+    revalidatePath('/messages');
     return ok();
   });
 }
@@ -88,5 +112,44 @@ export async function loadOlderMessagesAction(
 
     const { listMessages } = await import('@/lib/db/repositories/messages');
     return ok(await listMessages(id, userId, before.data));
+  });
+}
+
+/** Changes a conversation's vibe (either participant may). */
+export async function setVibeAction(
+  conversationId: string,
+  vibe: string
+): Promise<ActionResult<PublicMessage>> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    await consumeRateLimit('message', userId.toHexString());
+    const id = toObjectId(conversationId);
+    const parsed = z.enum(VIBE_IDS).safeParse(vibe);
+    if (!id || !parsed.success) return fail('Unknown vibe.');
+    const line = await setConversationVibe(id, userId, parsed.data, VIBES[parsed.data].name);
+    revalidatePath('/messages');
+    return ok(line);
+  });
+}
+
+const callLogSchema = z.object({
+  media: z.enum(CALL_MEDIA),
+  status: z.enum(CALL_STATUS),
+  durationSec: z.number().int().min(0).max(4 * 3600).optional(),
+});
+
+/** Writes a call's line into the thread; called once, by the caller. */
+export async function logCallAction(
+  conversationId: string,
+  call: { media: string; status: string; durationSec?: number }
+): Promise<ActionResult<PublicMessage>> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const id = toObjectId(conversationId);
+    const parsed = callLogSchema.safeParse(call);
+    if (!id || !parsed.success) return fail('Invalid call.');
+    const line = await logCall(id, userId, parsed.data);
+    revalidatePath('/messages');
+    return ok(line);
   });
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { RichText } from '@/components/RichText';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useFormState } from 'react-dom';
@@ -84,7 +85,7 @@ export function CommentSection({
                   )}
                 </div>
                 <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-ink">
-                  {c.content}
+                  <RichText text={c.content} />
                 </p>
               </div>
             </li>

@@ -62,7 +62,7 @@ export async function uploadMedia(
   if (!isImage && !isVideo) {
     throw new UploadError('Choose a JPEG, PNG, WebP, MP4, WebM or MOV file.');
   }
-  if (isVideo && kind !== 'post' && kind !== 'story') {
+  if (isVideo && kind !== 'post' && kind !== 'story' && kind !== 'message') {
     throw new UploadError('That field only takes images.');
   }
   if (isVideo) await assertVideoDuration(file, 90);
@@ -85,6 +85,11 @@ export async function uploadMedia(
 
   onProgress?.(25);
 
+  // Past what one serverless request will carry: send it in pieces.
+  if (payload.size > CHUNK_BYTES) {
+    return uploadInChunks(payload, kind, (pct) => onProgress?.(25 + Math.round(pct * 72)), extra);
+  }
+
   const form = new FormData();
   form.append('file', payload, filename);
   form.append('kind', kind);
@@ -106,6 +111,63 @@ function guessTypeFromName(name: string): string {
     mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
   };
   return map[ext] ?? '';
+}
+
+/** Matches the server's piece size, which fits under the ~4.5MB request cap. */
+const CHUNK_BYTES = 3.5 * 1024 * 1024;
+
+async function uploadInChunks(
+  payload: Blob,
+  kind: UploadKind,
+  onProgress: (pct: number) => void,
+  extra?: { conversationId?: string }
+): Promise<UploadResult> {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const uploadId = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const total = Math.ceil(payload.size / CHUNK_BYTES);
+
+  for (let i = 0; i < total; i++) {
+    const form = new FormData();
+    form.append('uploadId', uploadId);
+    form.append('index', String(i));
+    form.append('chunk', payload.slice(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES), 'chunk');
+    await sendChunk(form, (pct) => onProgress((i + pct) / total));
+  }
+
+  const res = await fetch('/api/uploads/complete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ uploadId, total, kind, conversationId: extra?.conversationId }),
+  });
+  const parsed = (await res.json().catch(() => ({}))) as Partial<UploadResult> & { error?: string };
+  if (!res.ok || !parsed.url || !parsed.mediaType) {
+    throw new UploadError(parsed.error ?? 'That upload failed.');
+  }
+  onProgress(1);
+  return { url: parsed.url, mediaType: parsed.mediaType };
+}
+
+/** One piece; resolves on any 2xx (the piece endpoint returns no file yet). */
+function sendChunk(body: FormData, onProgress: (pct: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/uploads/chunk');
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      let message = 'That upload failed.';
+      try {
+        message = (JSON.parse(xhr.responseText) as { error?: string }).error ?? message;
+      } catch {
+        /* keep the generic message */
+      }
+      reject(new UploadError(message));
+    };
+    xhr.onerror = () => reject(new UploadError('Network error during upload.'));
+    xhr.send(body);
+  });
 }
 
 /** XHR rather than fetch, because fetch cannot report upload progress. */

@@ -6,8 +6,7 @@ import { consumeRateLimit } from '@/lib/auth/rate-limit';
 import { toObjectId } from '@/lib/db/dto';
 import { blockUser, followUser, unblockUser, unfollowUser } from '@/lib/db/repositories/social';
 import {
-  addPostToBoard, createAchievement, createBoard, deleteAchievement, deleteBoard,
-  removePostFromBoard,
+  addPostToBoard, boardsForPost, createAchievement, createBoard, deleteAchievement, deleteBoard, removePostFromBoard,
 } from '@/lib/db/repositories/boards';
 import { fileReport } from '@/lib/db/repositories/moderation';
 import { achievementSchema, boardSchema, reportSchema } from '@/lib/validation/schemas';
@@ -118,6 +117,37 @@ export async function createBoardAction(
     });
     revalidatePath('/settings/boards');
     return ok({ id });
+  });
+}
+
+/** The viewer's boards for the Save menu, each marked saved-or-not for this post. */
+export async function myBoardsForPostAction(
+  postId: string
+): Promise<ActionResult<{ id: string; title: string; saved: boolean }[]>> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const p = toObjectId(postId);
+    if (!p) return fail('Not found.');
+    return ok(await boardsForPost(userId, p));
+  });
+}
+
+/** Creates a board from the Save menu and saves the post into it in one go. */
+export async function createBoardWithPostAction(
+  title: string,
+  postId: string
+): Promise<ActionResult<{ id: string; title: string }>> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const parsed = boardSchema.safeParse({ title, coverUrl: null });
+    if (!parsed.success) return fail(parsed.error.errors[0].message);
+    const p = toObjectId(postId);
+    if (!p) return fail('Not found.');
+
+    const id = await createBoard(userId, { title: parsed.data.title, coverUrl: null });
+    await addPostToBoard(userId, toObjectId(id)!, p);
+    revalidatePath(`/b/${id}`);
+    return ok({ id, title: parsed.data.title });
   });
 }
 

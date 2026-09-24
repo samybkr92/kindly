@@ -126,7 +126,7 @@ export function AppNav({
                     aria-current={on ? 'page' : undefined}
                     aria-label={item.label === 'Inbox' ? inboxLabel : undefined}
                     className={`flex h-[54px] flex-col items-center justify-center gap-[3px] text-[10.5px]
-                                transition-[color,transform] duration-200 active:scale-90
+                                transition-colors duration-200
                                 ${on ? 'k-active-ink font-semibold' : 'font-medium text-muted hover:text-ink'}`}
                   >
                     <span className="relative">
@@ -150,7 +150,7 @@ export function AppNav({
         <Link
           href="/feed"
           aria-label="kindly home"
-          className="flex h-12 w-12 items-center justify-center text-ink transition-transform active:scale-90"
+          className="flex h-12 w-12 items-center justify-center text-ink"
         >
           <KindlyGlyph size={34} />
         </Link>
@@ -171,7 +171,7 @@ export function AppNav({
                   href={item.href}
                   aria-current={on ? 'page' : undefined}
                   aria-label={item.label === 'Inbox' ? inboxLabel ?? 'Inbox' : item.label}
-                  className={`flex h-14 items-center justify-center transition-[color,transform] duration-200 active:scale-90
+                  className={`flex h-14 items-center justify-center transition-colors duration-200
                               ${on ? 'k-active-ink' : 'text-muted hover:text-ink'}`}
                 >
                   <span className="relative">
@@ -196,14 +196,14 @@ export function AppNav({
         <div className="mt-auto flex flex-col items-center gap-1">
           <ModeSwitch
             initial={mode}
-            className="flex h-12 w-12 items-center justify-center rounded-2xl text-muted transition-[color,transform]
-                       hover:text-ink active:scale-90"
+            className="flex h-12 w-12 items-center justify-center rounded-2xl text-muted transition-colors
+                       hover:text-ink"
           />
           <Link
             href="/settings"
             aria-label="Settings"
             aria-current={isOn('/settings') ? 'page' : undefined}
-            className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-[color,transform] active:scale-90 ${
+            className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors ${
               isOn('/settings') ? 'k-active k-active-ink' : 'text-muted hover:text-ink'
             }`}
           >

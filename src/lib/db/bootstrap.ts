@@ -2,7 +2,7 @@ import type { Db, IndexSpecification, CreateIndexesOptions } from 'mongodb';
 import { COLLECTIONS } from './names';
 import {
   ABOUT_LIMITS, CURRENTLY_KINDS, FAVORITE_KINDS, HOBBY_LEVELS, LANGUAGE_LEVELS, LEGACY_THEMES,
-  PLACE_KINDS, POST_MEDIA_MAX, THEME_PRESETS,
+  PLACE_KINDS, POST_MEDIA_MAX, THEME_PRESETS, VIBE_IDS, CALL_MEDIA, CALL_STATUS, CALL_SIGNALS,
 } from '../validation/schemas';
 
 /**
@@ -94,6 +94,15 @@ export const INDEXES: Record<string, IndexDef[]> = {
     { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
   ],
   [COLLECTIONS.rateLimits]: [
+    { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
+  ],
+  [COLLECTIONS.callSignals]: [
+    // The per-user stream watches inserts; this serves any catch-up read.
+    { keys: { toId: 1, createdAt: 1 }, options: { name: 'inbox' } },
+    { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
+  ],
+  [COLLECTIONS.uploadChunks]: [
+    { keys: { uploadId: 1, ownerId: 1, index: 1 }, options: { unique: true, name: 'chunk_unique' } },
     { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
   ],
 };
@@ -259,18 +268,52 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       participantIds: { bsonType: 'array', minItems: 2, items: objectId },
       participantKey: { bsonType: 'string', minLength: 1 },
       lastMessageAt: date, createdAt: date,
+      vibe: { enum: [...VIBE_IDS] },
     },
   },
   [COLLECTIONS.messages]: {
     bsonType: 'object',
     required: ['conversationId', 'senderId', 'createdAt'],
-    // A message with neither text nor media is meaningless.
-    anyOf: [{ required: ['content'] }, { required: ['mediaUrl'] }],
+    // A message with neither text nor media is meaningless — unless it was
+    // unsent, which empties it on purpose.
+    anyOf: [{ required: ['content'] }, { required: ['mediaUrl'] }, { required: ['unsentAt'] }],
     properties: {
       conversationId: objectId, senderId: objectId,
       content: { bsonType: 'string', minLength: 1, maxLength: 4000 },
       mediaUrl: { bsonType: 'string' },
-      createdAt: date, readAt: date,
+      mediaType: { enum: ['image', 'video'] },
+      call: entry(['media', 'status'], {
+        media: { enum: [...CALL_MEDIA] },
+        status: { enum: [...CALL_STATUS] },
+        durationSec: { bsonType: 'int', minimum: 0 },
+      }),
+      event: entry(['type', 'vibe'], { type: { enum: ['vibe'] }, vibe: { enum: [...VIBE_IDS] } }),
+      createdAt: date, readAt: date, unsentAt: date,
+      hearts: { bsonType: 'array', maxItems: 2, items: objectId },
+    },
+  },
+  [COLLECTIONS.callSignals]: {
+    bsonType: 'object',
+    required: ['callId', 'conversationId', 'fromId', 'toId', 'kind', 'media', 'from', 'createdAt', 'expiresAt'],
+    properties: {
+      callId: { bsonType: 'string', minLength: 8, maxLength: 64 },
+      conversationId: objectId, fromId: objectId, toId: objectId,
+      kind: { enum: [...CALL_SIGNALS] },
+      media: { enum: [...CALL_MEDIA] },
+      payload: { bsonType: 'string', maxLength: 20000 },
+      from: { bsonType: 'object' },
+      createdAt: date, expiresAt: date,
+    },
+  },
+  [COLLECTIONS.uploadChunks]: {
+    bsonType: 'object',
+    required: ['uploadId', 'ownerId', 'index', 'data', 'createdAt', 'expiresAt'],
+    properties: {
+      uploadId: { bsonType: 'string', pattern: '^[a-f0-9]{24}$' },
+      ownerId: objectId,
+      index: { bsonType: 'int', minimum: 0, maximum: 31 },
+      data: { bsonType: 'binData' },
+      createdAt: date, expiresAt: date,
     },
   },
   [COLLECTIONS.reports]: {
