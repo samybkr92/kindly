@@ -61,16 +61,11 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   const fx = s * 0.24; // the curve out of the base line
   const fy = H * 0.3;
 
+  // When the tab is near the bar's end, nudge the arch inward so both
+  // sides stay symmetric instead of squeezing just the right one.
   const farLimit = g.wrapEnd && !vertical ? g.length - 18 : Infinity;
-  const Wr = Math.min(W, farLimit - center);
-  const squeeze = Math.min(1, Math.max(0, (Wr - P) / (tx + fx)));
-  const txr = tx * squeeze;
-  const fxr = fx * squeeze;
-  const tyr = Math.min(ty, H * 0.55);
-  const fyr = fy * squeeze;
+  const cx = isFinite(farLimit) ? Math.min(center, farLimit - W) : center;
 
-  // The rail stands on the screen's left edge: its line runs down the left
-  // side and the arch opens to the right, toward the page.
   const pt = (u: number, v: number) => (vertical ? `${f(g.thickness - v)} ${f(u)}` : `${f(u)} ${f(v)}`);
   const unit = (ax: number, ay: number, bx: number, by: number) => {
     const l = Math.hypot(bx - ax, by - ay) || 1;
@@ -78,28 +73,27 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   };
 
   // Left side, base → crest.
-  const A = [center - W, base];
-  const B = [center - W + fx, base - fy];
-  const C = [center - P - tx, crest + ty];
-  const D = [center - P, crest];
+  const A = [cx - W, base];
+  const B = [cx - W + fx, base - fy];
+  const C = [cx - P - tx, crest + ty];
+  const D = [cx - P, crest];
   const [ux, uy] = unit(B[0], B[1], C[0], C[1]);
-  // Right side, crest → base.
-  const D2 = [center + P, crest];
-  const C2 = [center + P + txr, crest + tyr];
-  const B2 = [center + Wr - fxr, base - fyr];
-  const A2 = [center + Wr, base];
+  // Right side, crest → base — mirrored, so the arch is always symmetric.
+  const D2 = [cx + P, crest];
+  const C2 = [cx + P + tx, crest + ty];
+  const B2 = [cx + W - fx, base - fy];
+  const A2 = [cx + W, base];
   const [vx, vy] = unit(C2[0], C2[1], B2[0], B2[1]);
-  const k1 = Math.hypot(fx, fy) * 0.45;
-  const k2 = Math.hypot(fxr, fyr) * 0.45;
+  const k = Math.hypot(fx, fy) * 0.45;
 
   const arch =
-    `C${pt(A[0] + fx * 0.55, base)} ${pt(B[0] - ux * k1, B[1] - uy * k1)} ${pt(B[0], B[1])}` +
+    `C${pt(A[0] + fx * 0.55, base)} ${pt(B[0] - ux * k, B[1] - uy * k)} ${pt(B[0], B[1])}` +
     `L${pt(C[0], C[1])}` +
     `C${pt(C[0] + ux * ty * 0.55, C[1] + uy * ty * 0.55)} ${pt(D[0] - tx * 0.55, crest)} ${pt(D[0], D[1])}` +
     `L${pt(D2[0], D2[1])}` +
-    `C${pt(D2[0] + txr * 0.55, crest)} ${pt(C2[0] - vx * tyr * 0.55, C2[1] - vy * tyr * 0.55)} ${pt(C2[0], C2[1])}` +
+    `C${pt(D2[0] + tx * 0.55, crest)} ${pt(C2[0] - vx * ty * 0.55, C2[1] - vy * ty * 0.55)} ${pt(C2[0], C2[1])}` +
     `L${pt(B2[0], B2[1])}` +
-    `C${pt(B2[0] + vx * k2, B2[1] + vy * k2)} ${pt(A2[0] - fxr * 0.55, base)} ${pt(A2[0], A2[1])}`;
+    `C${pt(B2[0] + vx * k, B2[1] + vy * k)} ${pt(A2[0] - fx * 0.55, base)} ${pt(A2[0], A2[1])}`;
 
   const endAt = Math.max(g.to, A2[0]);
   const line = `M${pt(Math.min(g.from, A[0]), base)}L${pt(A[0], base)}${arch}L${pt(endAt, base)}`;
