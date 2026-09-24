@@ -1,27 +1,30 @@
-/* ---- The curved nav bar (components/nav/CurvedBar) ----------------------- */
+/* ---- The nav bar's logo button (components/AppNav) ----------------------- */
 
-/* The bar's surface: the mode's dock fill, frosted where the mode is glass. */
-.k-dock-shape {
-  background: var(--k-dock-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(1.5);
-  backdrop-filter: blur(22px) saturate(1.5);
+/* A raised disc, like a button pressed into the bar: opaque, so the accent
+   line appears to come out from behind it. */
+.k-nav-logo {
+  color: #fafafa;
+  background: radial-gradient(circle at 35% 28%, #2c2c2c, #111 70%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 -3px 6px rgb(0 0 0 / 0.55),
+    0 6px 14px -4px rgb(0 0 0 / 0.8);
 }
 
-[data-theme='beige'] .k-dock-shape {
-  background-image: var(--k-grain);
+[data-theme='grey'] .k-nav-logo {
+  color: #fff;
+  background: radial-gradient(circle at 35% 28%, #3a3e48, #16181e 72%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 8px 16px -8px rgb(22 26 36 / 0.65);
 }
 
-/* Its soft shadow, drawn from the same outline. */
-.k-bar-shadow {
-  fill: rgb(0 0 0 / 0.75);
-}
-
-[data-theme='grey'] .k-bar-shadow {
-  fill: rgb(30 36 52 / 0.22);
-}
-
-[data-theme='beige'] .k-bar-shadow {
-  fill: rgb(52 38 28 / 0.26);
+[data-theme='beige'] .k-nav-logo {
+  color: rgb(245 238 222);
+  background: radial-gradient(circle at 35% 28%, #5a4535, rgb(52 38 28) 72%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 8px 16px -8px rgb(52 38 28 / 0.6);
 }
 
 /* ---- Settings → Accessibility (set on <html> before first paint) --------- */
