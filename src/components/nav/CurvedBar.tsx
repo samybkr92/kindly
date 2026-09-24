@@ -104,7 +104,10 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   const line = `M${pt(Math.min(g.from, A[0]), base)}L${pt(A[0], base)}${arch}L${pt(endAt, base)}`;
   // The line fades out at its end only when the arch isn't sitting there.
   const fadeOut = A2[0] < g.to - g.fadeOut ? g.fadeOut : 0;
-  return { line, endAt, fadeOut };
+  // The chosen tab's own raised surface: everything inside the arch, down
+  // to the bar's bottom edge.
+  const tab = `M${pt(A[0], base)}${arch}L${pt(A2[0], g.thickness)}L${pt(A[0], g.thickness)}Z`;
+  return { line, tab, endAt, fadeOut };
 }
 
 function prefersStill(): boolean {
@@ -173,7 +176,7 @@ export function ArchLine({
   if (center !== null) lastCenter.current = center;
   const at = useGlide(lastCenter.current);
   const shown = useGlide(center === null ? 0 : 1);
-  const { line, endAt, fadeOut } = paths(geometry, at.value, at.speed, vertical, shown.value);
+  const { line, tab, endAt, fadeOut } = paths(geometry, at.value, at.speed, vertical, shown.value);
 
   const size = vertical
     ? { width: geometry.thickness, height: geometry.length }
@@ -198,12 +201,21 @@ export function ArchLine({
           <stop offset={Math.max(0, end - fadeOut / span)} stopColor="rgb(var(--k-nav-accent))" stopOpacity={1} />
           <stop offset={Math.min(1, end)} stopColor="rgb(var(--k-nav-accent))" stopOpacity={fadeOut ? 0 : 1} />
         </linearGradient>
+        {/* The tab's surface: lit from the top, like the bar's own sheen. */}
+        <linearGradient id={`t${id}`} x1={vertical ? '1' : '0'} y1="0" x2="0" y2={vertical ? '0' : '1'}>
+          <stop offset="0" stopColor="var(--k-nav-tab-top)" />
+          <stop offset="1" stopColor="var(--k-nav-tab-bottom)" />
+        </linearGradient>
+        <clipPath id={`c${id}`}>
+          <rect width={size.width} height={size.height} rx={geometry.thickness / 2} />
+        </clipPath>
       </defs>
+      <path d={tab} fill={`url(#t${id})`} opacity={shown.value} clipPath={`url(#c${id})`} />
       <path
         d={line}
         fill="none"
         stroke={`url(#l${id})`}
-        strokeWidth={2.25}
+        strokeWidth={1.75}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

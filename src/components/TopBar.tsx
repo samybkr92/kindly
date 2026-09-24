@@ -11,8 +11,11 @@ import { KindlyLogo } from './Logo';
  */
 export const PAGE_COLUMN = 'mx-auto w-full max-w-xl px-4 sm:px-6 lg:max-w-[1000px] lg:px-8';
 
+// Line height leaves room for descenders: `truncate` clips to the line box,
+// and at leading-none the tails of g, p and y ("Settings", "New post",
+// "Activity") were cut off.
 const TITLE =
-  'min-w-0 truncate text-[30px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[34px]';
+  'min-w-0 truncate text-[30px] font-extrabold leading-[1.25] tracking-[-0.04em] text-ink sm:text-[34px]';
 
 /**
  * Page header, every page, every width: a big, heavy title on a translucent

@@ -190,7 +190,7 @@ export function AppNav({
         >
           <div
             ref={dock.box}
-            className="k-dock pointer-events-auto relative flex h-[70px] w-full max-w-[460px] items-center rounded-full pl-[7px] pr-5"
+            className="k-dock k-navbar pointer-events-auto relative flex h-[70px] w-full max-w-[460px] items-center rounded-full pl-[7px] pr-5"
           >
             {dockGeo && (
               <ArchLine geometry={dockGeo} center={dockActive >= 0 ? dock.track!.centers[dockActive + 1] : null} />
@@ -259,7 +259,7 @@ export function AppNav({
       >
         <div
           ref={rail.box}
-          className="k-dock pointer-events-auto relative flex h-full w-full flex-col items-center rounded-[38px] py-5"
+          className="k-dock k-navbar pointer-events-auto relative flex h-full w-full flex-col items-center rounded-[38px] py-5"
         >
           {railGeo && (
             <ArchLine vertical geometry={railGeo} center={railActive >= 0 ? rail.track!.centers[railActive] : null} />
