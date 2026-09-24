@@ -1,4 +1,5 @@
 import { ObjectId } from 'mongodb';
+import type { Song } from '@/lib/music/types';
 import { normalizeTheme, type KindWordStatus, type OpenTo } from '../validation/schemas';
 import type {
   AchievementDoc, BoardDoc, CommentDoc, ConversationDoc,
@@ -63,6 +64,7 @@ export interface PublicPost {
   /** Every item in order — one for single posts, up to ten for carousels. */
   media: MediaItem[];
   songUrl: string | null;
+  song: Song | null;
   tags: string[];
   /** Public by design — Kindly does not hide these. */
   likeCount: number;
@@ -82,6 +84,7 @@ export interface PublicStory {
   author: ProfileMini;
   mediaUrl: string;
   mediaType: 'image' | 'video';
+  song: Song | null;
   createdAt: string;
   expiresAt: string;
 }
@@ -212,6 +215,7 @@ export function toPublicPost(
       ? post.media.map((m) => ({ url: m.url, type: m.type }))
       : [{ url: post.mediaUrl, type: post.mediaType }],
     songUrl: post.songUrl ?? null,
+    song: post.song ?? null,
     tags: post.tags,
     likeCount: post.likeCount,
     repostCount: post.repostCount,
@@ -230,6 +234,7 @@ export function toPublicStory(s: StoryDoc, author: ProfileDoc): PublicStory {
     author: toProfileMini(author),
     mediaUrl: s.mediaUrl,
     mediaType: s.mediaType,
+    song: s.song ?? null,
     createdAt: s.createdAt.toISOString(),
     expiresAt: s.expiresAt.toISOString(),
   };

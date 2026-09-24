@@ -138,6 +138,16 @@ const entry = (required: string[], properties: Record<string, unknown>) => ({
   properties,
 });
 
+// A song from the catalogue on a post or story (see lib/music).
+const song = entry(['id', 'title', 'artist', 'artwork', 'preview', 'link'], {
+  id: { bsonType: 'string', maxLength: 20 },
+  title: { bsonType: 'string', maxLength: 200 },
+  artist: { bsonType: 'string', maxLength: 200 },
+  artwork: { bsonType: 'string', maxLength: 500 },
+  preview: { bsonType: 'string', maxLength: 500 },
+  link: { bsonType: 'string', maxLength: 500 },
+});
+
 export const VALIDATORS: Record<string, Record<string, unknown>> = {
   [COLLECTIONS.profiles]: {
     bsonType: 'object',
@@ -239,6 +249,7 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
         }),
       },
       songUrl: { bsonType: 'string' },
+      song,
       tags: { bsonType: 'array', maxItems: 10, items: { bsonType: 'string', maxLength: 24 } },
       likeCount: { bsonType: 'int', minimum: 0 },
       repostCount: { bsonType: 'int', minimum: 0 },
@@ -253,6 +264,7 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       authorId: objectId,
       mediaUrl: { bsonType: 'string', minLength: 1 },
       mediaType: { enum: ['image', 'video'] },
+      song,
       createdAt: date, expiresAt: date,
     },
   },

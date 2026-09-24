@@ -13,6 +13,16 @@ import {
 } from '@/lib/db/repositories/posts';
 import { deleteMedia, mediaIdFromUrl, resolveOwnMedia } from '@/lib/media/storage';
 import { guarded, ok, fail, type ActionResult } from './_result';
+import { lookupSong } from '@/lib/music/itunes';
+import type { Song } from '@/lib/music/types';
+
+/** The song picked in the music picker: only its id comes from the browser;
+ *  everything else is fetched from the catalogue here. */
+async function songFrom(formData: FormData): Promise<Song | null | 'missing'> {
+  const id = String(formData.get('songId') ?? '').trim();
+  if (!id) return null;
+  return (await lookupSong(id).catch(() => null)) ?? 'missing';
+}
 import { notifyComment, notifyLike } from '@/lib/db/repositories/notifications';
 
 export async function createPostAction(
@@ -46,10 +56,14 @@ export async function createPostAction(
     );
     if (!media) return fail('One of those files could not be attached. Try uploading it again.', 'media');
 
+    const song = await songFrom(formData);
+    if (song === 'missing') return fail('That song is not available any more. Pick another one.', 'song');
+
     const id = await createPost(userId, {
       ...(parsed.data.caption ? { caption: parsed.data.caption } : {}),
       media,
       songUrl: parsed.data.songUrl ?? null,
+      song,
       tags: parsed.data.tags,
     });
 
@@ -165,8 +179,11 @@ export async function createStoryAction(
       (await resolveOwnMedia([parsed.data.mediaUrl], userId.toHexString(), ['story'])) ?? [];
     if (!media) return fail('That file could not be attached. Try uploading it again.');
 
+    const song = await songFrom(formData);
+    if (song === 'missing') return fail('That song is not available any more. Pick another one.');
+
     const { createStory } = await import('@/lib/db/repositories/stories');
-    await createStory(userId, { mediaUrl: media.url, mediaType: media.type });
+    await createStory(userId, { mediaUrl: media.url, mediaType: media.type, song });
 
     revalidatePath('/feed');
     return ok();

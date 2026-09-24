@@ -28,6 +28,8 @@ export const LIMITS = {
   password: { max: 8, windowMs: 60 * 60 * 1000 },
   pushTest: { max: 10, windowMs: 60 * 60 * 1000 },
   export:  { max: 5,  windowMs: 60 * 60 * 1000 },
+  // The music picker searches as you type (debounced).
+  music:   { max: 90, windowMs: 60 * 1000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

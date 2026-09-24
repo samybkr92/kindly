@@ -7,6 +7,7 @@ import { toggleLikeAction, toggleRepostAction, deletePostAction } from '@/app/ac
 import { togglePinAction } from '@/app/actions/kindness';
 import { Avatar } from './ui/primitives';
 import { SpotifyEmbed } from './SpotifyEmbed';
+import { SongPill, SongSpeaker } from './music/PostSong';
 import { timeAgo } from '@/lib/format';
 import { MediaCarousel } from './MediaCarousel';
 import { RichText } from './RichText';
@@ -121,19 +122,25 @@ export function PostCard({
           </span>
         )}
 
+        {post.song && <SongSpeaker song={post.song} />}
+
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-          <Link
-            href={`/u/${post.author.username}`}
-            className="k-chip-photo pointer-events-auto flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3.5"
-          >
-            <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={30} />
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[13px] font-semibold">{post.author.displayName}</span>
-              <span className="block truncate text-[11px] text-white/75">
-                @{post.author.username} · {timeAgo(post.createdAt)}
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <Link
+              href={`/u/${post.author.username}`}
+              className="k-chip-photo pointer-events-auto flex min-w-0 max-w-full items-center gap-2 rounded-full py-1 pl-1 pr-3.5"
+            >
+              <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={30} />
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-[13px] font-semibold">{post.author.displayName}</span>
+                <span className="block truncate text-[11px] text-white/75">
+                  @{post.author.username} · {timeAgo(post.createdAt)}
+                </span>
               </span>
-            </span>
-          </Link>
+            </Link>
+            {/* The song, Instagram-style: under the author, on the photo. */}
+            {post.song && <SongPill song={post.song} />}
+          </div>
 
           <div className="pointer-events-auto relative">
             <button

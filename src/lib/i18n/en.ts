@@ -312,6 +312,23 @@ export const en = {
   'login.forgot': 'Forgot password?',
   'login.noAccount': 'No account yet?',
   'login.create': 'Create one',
+
+  // Music
+  'music.title': 'Music',
+  'music.add': 'Add music',
+  'music.search': 'Search songs or artists',
+  'music.popular': 'Popular right now',
+  'music.results': 'Songs',
+  'music.none': 'No songs match that.',
+  'music.error': 'Music is not available right now. Try again in a moment.',
+  'music.change': 'Change',
+  'music.remove': 'Remove song',
+  'music.play': 'Play {title}',
+  'music.pause': 'Pause {title}',
+  'music.soundOn': 'Turn sound on',
+  'music.soundOff': 'Mute',
+  'music.credit': 'Song previews from Apple Music',
+  'music.open': 'Listen on Apple Music',
 } as const;
 
 export type MessageKey = keyof typeof en;

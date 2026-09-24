@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { profiles, stories } from '../collections';
 import { toPublicStory, type PublicStory } from '../dto';
 import { AuthzError, assertOwner, blockedIdsFor } from '@/lib/auth/guards';
+import type { Song } from '@/lib/music/types';
 
 /**
  * Stories.
@@ -69,7 +70,7 @@ export async function getStoryRings(
 
 export async function createStory(
   authorId: ObjectId,
-  input: { mediaUrl: string; mediaType: 'image' | 'video' }
+  input: { mediaUrl: string; mediaType: 'image' | 'video'; song?: Song | null }
 ): Promise<string> {
   const col = await stories();
   const now = new Date();
@@ -80,6 +81,7 @@ export async function createStory(
     authorId,
     mediaUrl: input.mediaUrl,
     mediaType: input.mediaType,
+    ...(input.song ? { song: input.song } : {}),
     createdAt: now,
     expiresAt: new Date(now.getTime() + STORY_LIFETIME_MS),
   });

@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Song } from '@/lib/music/types';
 import { ObjectId } from 'mongodb';
 import { comments, follows, likes, posts, profiles, reposts } from '../collections';
 import {
@@ -283,6 +284,7 @@ export async function createPost(
     caption?: string;
     media: MediaItem[];
     songUrl?: string | null;
+    song?: Song | null;
     tags: string[];
   }
 ): Promise<string> {
@@ -297,6 +299,7 @@ export async function createPost(
     mediaType: cover.type,
     media: input.media,
     ...(input.songUrl ? { songUrl: input.songUrl } : {}),
+    ...(input.song ? { song: input.song } : {}),
     tags: input.tags,
     likeCount: 0,
     repostCount: 0,

@@ -48,7 +48,8 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   const H = (base - TOP) * lift;
   const crest = base - H;
   const s = g.item;
-  const stretch = Math.min(14, speed / 120);
+  // In flight the arch widens like something liquid, then settles.
+  const stretch = Math.min(24, speed / 70);
 
   // Proportions taken from the reference: a wide, flat-topped tab almost as
   // wide as the tab slot, reaching nearly to the bar's top edge, with near-
@@ -110,12 +111,15 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   return { line, tab, endAt, fadeOut };
 }
 
+/**
+ * Only kindly's own Settings → Accessibility → Reduce motion stops the glide.
+ * A phone's system-wide "remove animations" used to stop it too, which made
+ * the bar look broken; a small sliding indicator is not the kind of motion
+ * that setting is for, and the old sliding pill never honoured it either.
+ */
 function prefersStill(): boolean {
   if (typeof window === 'undefined') return true;
-  return (
-    document.documentElement.dataset.motion === 'reduce' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+  return document.documentElement.dataset.motion === 'reduce';
 }
 
 /**

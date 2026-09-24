@@ -7,15 +7,27 @@ import { createPostAction, createStoryAction } from '@/app/actions/posts';
 import { MultiMediaPicker, type PickedMedia } from '@/components/MultiMediaPicker';
 import { LIMITS, POST_MEDIA_MAX } from '@/lib/validation/schemas';
 import { Banner, Field, Input, SubmitButton, Textarea } from '@/components/ui/primitives';
+import type { Song } from '@/lib/music/types';
+import { pauseSong } from '@/lib/client/music';
+import { useT } from '@/lib/i18n/client';
+import { SongPicker } from '@/components/music/SongPicker';
+import { SongChip } from '@/components/music/bits';
+import { MusicIcon } from '@/components/ui/icons-more';
 
 type Mode = 'post' | 'story';
 
 export function ComposeForm() {
+  const t = useT();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('post');
   const [media, setMedia] = useState<PickedMedia[]>([]);
   const [uploading, setUploading] = useState(false);
   const [caption, setCaption] = useState('');
+  const [song, setSong] = useState<Song | null>(null);
+  const [picking, setPicking] = useState(false);
+
+  // Leaving the page stops a song still playing from the preview.
+  useEffect(() => () => pauseSong(), []);
 
   const [postState, postAction] = useFormState(createPostAction, null);
   const [storyState, storyAction] = useFormState(createStoryAction, null);
@@ -98,11 +110,41 @@ export function ComposeForm() {
           <Field label="Tags" hint="Comma separated, up to 10.">
             <Input name="tags" placeholder="film photography, portra400" />
           </Field>
-
-          <Field label="Song" hint="Paste a Spotify track link. Optional.">
-            <Input name="songUrl" type="url" placeholder="https://open.spotify.com/track/…" />
-          </Field>
         </>
+      )}
+
+      {/* A song on the post or story, picked from the catalogue. */}
+      {song && <input type="hidden" name="songId" value={song.id} />}
+      {song ? (
+        <SongChip
+          song={song}
+          onChange={() => setPicking(true)}
+          onRemove={() => {
+            pauseSong(song.id);
+            setSong(null);
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          className="flex items-center gap-3 rounded-2xl border border-dashed border-line px-3.5 py-3 text-left
+                     transition-colors hover:bg-ink/[0.04]"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink/[0.07] text-ink">
+            <MusicIcon size={19} />
+          </span>
+          <span className="text-[15px] font-semibold text-ink">{t('music.add')}</span>
+        </button>
+      )}
+      {picking && (
+        <SongPicker
+          onPick={(s) => {
+            setSong(s);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
       )}
 
       {state && !state.ok && <Banner kind="error">{state.error}</Banner>}

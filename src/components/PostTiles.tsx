@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { PublicPost } from '@/lib/db/dto';
 import { Avatar } from './ui/primitives';
 import { HeartIcon, PinIcon, PlayIcon } from './ui/icons';
+import { MusicIcon } from './ui/icons-more';
 import { sized } from '@/lib/media/src';
 
 /**
@@ -35,6 +36,13 @@ function Badge({ post }: { post: PublicPost }) {
     return (
       <span className={shadow} aria-label="Video">
         <PlayIcon size={16} />
+      </span>
+    );
+  }
+  if (post.song) {
+    return (
+      <span className={shadow} aria-label={`With music: ${post.song.title}`}>
+        <MusicIcon size={16} />
       </span>
     );
   }

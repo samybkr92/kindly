@@ -195,3 +195,31 @@ export function TimelineIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export function MusicIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M9 18.2V5.6l11-2.2v12.4" />
+      <circle cx="6.4" cy="18.2" r="2.6" />
+      <circle cx="17.4" cy="15.8" r="2.6" />
+    </Svg>
+  );
+}
+
+export function SoundOnIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4.5 9.4h3.2L12 5.6v12.8l-4.3-3.8H4.5z" />
+      <path d="M15.6 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8" />
+    </Svg>
+  );
+}
+
+export function SoundOffIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4.5 9.4h3.2L12 5.6v12.8l-4.3-3.8H4.5z" />
+      <path d="m16 9.5 5 5M21 9.5l-5 5" />
+    </Svg>
+  );
+}

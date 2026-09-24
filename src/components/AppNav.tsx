@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ThemePreset } from '@/lib/validation/schemas';
 import { useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n';
@@ -127,8 +127,16 @@ export function AppNav({
   const pathname = usePathname();
   const own = `/u/${username}`;
 
+  // The tab you tap is "on" at once, so the arch starts gliding the moment
+  // your finger lifts rather than after the next page has loaded (on a phone
+  // that wait made the move look like a jump). The real path takes over as
+  // soon as it changes.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [pathname]);
+  const here = tapped ?? pathname;
+
   const isOn = (m: string) =>
-    m.endsWith('/') ? pathname.startsWith(m) : pathname === m || pathname.startsWith(`${m}/`);
+    m.endsWith('/') ? here.startsWith(m) : here === m || here.startsWith(`${m}/`);
   const activeIn = (list: Item[]) => list.findIndex((item) => item.match.some(isOn));
 
   const home: Item = { key: 'home', href: '/feed', match: ['/feed', '/p/'] };
@@ -197,6 +205,7 @@ export function AppNav({
             )}
             <Link
               href="/feed"
+              onClick={() => setTapped('/feed')}
               aria-label={t('nav.homeLink')}
               ref={(el) => {
                 dock.tabs.current[0] = el;
@@ -219,6 +228,7 @@ export function AppNav({
                   >
                     <Link
                       href={item.href}
+                      onClick={() => setTapped(item.href)}
                       aria-current={on ? 'page' : undefined}
                       aria-label={item.key === 'inbox' ? inboxLabel : undefined}
                       className="flex h-[68px] flex-col items-center justify-center"
@@ -285,6 +295,7 @@ export function AppNav({
                 >
                   <Link
                     href={item.href}
+                    onClick={() => setTapped(item.href)}
                     aria-current={on ? 'page' : undefined}
                     aria-label={item.key === 'inbox' ? inboxLabel : label(item.key)}
                     className={`flex h-14 flex-col items-center justify-center transition-colors duration-300 ${
@@ -322,6 +333,7 @@ export function AppNav({
             />
             <Link
               href="/settings"
+              onClick={() => setTapped('/settings')}
               aria-label={t('nav.settings')}
               aria-current={settingsOn ? 'page' : undefined}
               className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors duration-300 ${

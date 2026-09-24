@@ -2,6 +2,7 @@ import type {
   CallSignalKind, CommentPermission, FeedbackKind, KindWordStatus, Locale, MessagePermission, NotifyKind, OpenTo, VibeId,
 } from '../validation/schemas';
 import type { ObjectId } from 'mongodb';
+import type { Song } from '@/lib/music/types';
 
 /**
  * Document shapes for every Kindly collection.
@@ -152,7 +153,10 @@ export interface PostDoc {
   mediaType: MediaType;
   /** Every item in order, 1–10. Absent on posts from before carousels. */
   media?: MediaItem[];
+  /** Older posts: a pasted Spotify link. */
   songUrl?: string;
+  /** A song from the catalogue, chosen in the music picker. */
+  song?: Song;
   tags: string[];
   /** Public by design. */
   likeCount: number;
@@ -166,6 +170,7 @@ export interface StoryDoc {
   authorId: ObjectId;
   mediaUrl: string;
   mediaType: MediaType;
+  song?: Song;
   createdAt: Date;
   /** A TTL index on this field makes Mongo delete the row itself. */
   expiresAt: Date;
