@@ -113,7 +113,10 @@ export function Avatar({
         alt=""
         width={size}
         height={size}
-        className="shrink-0 rounded-full object-cover"
+        // Block, not inline: an inline image sits on a text baseline and
+        // leaves a sliver under itself, which made every ring around an
+        // avatar thicker at the bottom than at the top.
+        className="block shrink-0 rounded-full object-cover"
         style={{ width: size, height: size }}
       />
     );
@@ -126,7 +129,7 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className="k-avatar-fallback inline-flex shrink-0 items-center justify-center rounded-full font-display"
+      className="k-avatar-fallback flex shrink-0 items-center justify-center rounded-full font-display"
       style={{
         width: size,
         height: size,

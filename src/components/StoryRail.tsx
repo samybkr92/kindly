@@ -6,8 +6,20 @@ import type { StoryRing } from '@/lib/db/repositories/stories';
 import type { ProfileMini } from '@/lib/db/dto';
 import { createStoryAction } from '@/app/actions/posts';
 import { uploadMedia, UploadError } from '@/lib/media/upload-client';
+import { ASPECTS, type EditState } from '@/lib/media/image-edit';
+import { ImageEditor } from './media/ImageEditor';
 import { Avatar } from './ui/primitives';
-import { CloseIcon } from './ui/icons';
+import { CloseIcon, SlidersIcon } from './ui/icons';
+
+/** A story being prepared: the picked file, and any edit made to it. */
+type Draft = {
+  file: File;
+  original: File;
+  preview: string;
+  isVideo: boolean;
+  edit?: EditState;
+  prepared?: boolean;
+};
 
 /**
  * Stories as a horizontal rail, Instagram's shape.
@@ -23,7 +35,7 @@ export function StoryRail({ rings, viewer }: { rings: StoryRing[]; viewer: Profi
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<StoryRing | null>(null);
   const [index, setIndex] = useState(0);
-  const [draft, setDraft] = useState<{ file: File; preview: string; isVideo: boolean } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
 
   const own = rings.find((r) => r.author.id === viewer.id) ?? null;
   const others = rings.filter((r) => r.author.id !== viewer.id);
@@ -54,7 +66,12 @@ export function StoryRail({ rings, viewer }: { rings: StoryRing[]; viewer: Profi
           const file = e.target.files?.[0];
           e.target.value = '';
           if (file) {
-            setDraft({ file, preview: URL.createObjectURL(file), isVideo: file.type.startsWith('video/') });
+            setDraft({
+              file,
+              original: file,
+              preview: URL.createObjectURL(file),
+              isVideo: file.type.startsWith('video/'),
+            });
           }
         }}
       />
@@ -115,6 +132,10 @@ export function StoryRail({ rings, viewer }: { rings: StoryRing[]; viewer: Profi
         <StoryComposer
           draft={draft}
           viewer={viewer}
+          onEdited={(file, edit, prepared) => {
+            URL.revokeObjectURL(draft.preview);
+            setDraft({ ...draft, file, edit, prepared, preview: URL.createObjectURL(file) });
+          }}
           onClose={closeDraft}
           onShared={() => {
             closeDraft();
@@ -133,12 +154,10 @@ export function StoryRail({ rings, viewer }: { rings: StoryRing[]; viewer: Profi
 /** Gradient ring when there is something to watch; a hairline when not. */
 function Ring({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (
-    <span
-      className={`block rounded-full p-[2.5px] ${
-        active ? 'k-ring' : 'bg-line'
-      }`}
-    >
-      <span className="block rounded-full bg-bg p-[2px]">{children}</span>
+    // Whole-pixel bands: a fractional one (2.5px) rounds differently on each
+    // side at phone pixel densities, so the ring looked lopsided.
+    <span className={`block rounded-full ${active ? 'k-ring p-[3px]' : 'bg-line p-px'}`}>
+      <span className={`block rounded-full bg-bg ${active ? 'p-[2px]' : 'p-[4px]'}`}>{children}</span>
     </span>
   );
 }
@@ -147,31 +166,34 @@ function Ring({ active, children }: { active: boolean; children: React.ReactNode
 function StoryComposer({
   draft,
   viewer,
+  onEdited,
   onClose,
   onShared,
 }: {
-  draft: { file: File; preview: string; isVideo: boolean };
+  draft: Draft;
   viewer: ProfileMini;
+  onEdited: (file: File, edit: EditState, prepared: boolean) => void;
   onClose: () => void;
   onShared: () => void;
 }) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const sharing = progress !== null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !sharing) onClose();
+      if (e.key === 'Escape' && !sharing && !editing) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, sharing]);
+  }, [onClose, sharing, editing]);
 
   async function share() {
     setError(null);
     setProgress(0);
     try {
-      const uploaded = await uploadMedia(draft.file, 'story', setProgress);
+      const uploaded = await uploadMedia(draft.file, 'story', setProgress, { prepared: draft.prepared });
       const fd = new FormData();
       fd.set('mediaUrl', uploaded.url);
       fd.set('mediaType', uploaded.mediaType);
@@ -203,8 +225,35 @@ function StoryComposer({
           <CloseIcon size={22} />
         </button>
         <span className="text-sm font-medium">New story</span>
-        <span className="w-10" />
+        {draft.isVideo ? (
+          <span className="w-10" />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            disabled={sharing}
+            className="flex h-10 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-[13px] font-semibold hover:bg-white/20 disabled:opacity-40"
+          >
+            <SlidersIcon size={16} />
+            Edit
+          </button>
+        )}
       </div>
+
+      {editing && (
+        <ImageEditor
+          source={draft.original}
+          title="Edit story"
+          aspects={ASPECTS.story}
+          maxLong={1920}
+          initial={draft.edit}
+          onCancel={() => setEditing(false)}
+          onDone={(r) => {
+            setEditing(false);
+            onEdited(r.file, { framing: r.framing, adjust: r.adjust, aspect: r.aspect }, !r.raw);
+          }}
+        />
+      )}
 
       <div className="relative mx-auto flex w-full max-w-md flex-1 items-center justify-center overflow-hidden px-2">
         {draft.isVideo ? (

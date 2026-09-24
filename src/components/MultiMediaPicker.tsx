@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { uploadMedia, UploadError, type UploadKind } from '@/lib/media/upload-client';
-import { CloseIcon, ImageIcon, PlusIcon } from './ui/icons';
+import { COMPRESSION, uploadMedia, UploadError, type UploadKind } from '@/lib/media/upload-client';
+import { ASPECTS, type EditState } from '@/lib/media/image-edit';
+import { ImageEditor } from './media/ImageEditor';
+import { CloseIcon, ImageIcon, PlusIcon, SlidersIcon } from './ui/icons';
 
 export interface PickedMedia {
   url: string;
@@ -12,6 +14,13 @@ export interface PickedMedia {
 type Item = {
   key: string;
   file: File;
+  /** The file as picked: every edit starts again from this, never from an
+      earlier export, so quality never compounds downward. */
+  original: File;
+  /** Where the editor was left, to reopen it just so. */
+  edit?: EditState;
+  /** Produced by the editor: uploaded as-is, no second compression. */
+  prepared?: boolean;
   /** Local object URL: the preview shows before a byte is uploaded. */
   preview: string;
   isVideo: boolean;
@@ -46,6 +55,7 @@ export function MultiMediaPicker({
   const [items, setItems] = useState<Item[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const seq = useRef(0);
   const started = useRef(new Set<string>());
 
@@ -63,7 +73,7 @@ export function MultiMediaPicker({
     for (const it of next) {
       started.current.add(it.key);
       patch(it.key, { status: 'uploading', progress: 0 });
-      uploadMedia(it.file, kind, (progress) => patch(it.key, { progress }))
+      uploadMedia(it.file, kind, (progress) => patch(it.key, { progress }), { prepared: it.prepared })
         .then((r) => patch(it.key, { status: 'done', result: { url: r.url, mediaType: r.mediaType } }))
         .catch((err) =>
           patch(it.key, {
@@ -105,6 +115,7 @@ export function MultiMediaPicker({
       return {
         key: `m${seq.current++}`,
         file,
+        original: file,
         preview,
         isVideo: file.type.startsWith('video/'),
         status: 'queued',
@@ -123,6 +134,35 @@ export function MultiMediaPicker({
       }
       return all.filter((i) => i.key !== key);
     });
+  }
+
+  /**
+   * The edited photo replaces the old one under a NEW key: an upload of the
+   * old version still in flight then finishes into nothing instead of
+   * overwriting the edit.
+   */
+  function applyEdit(key: string, file: File, edit: EditState, prepared: boolean) {
+    setItems((all) =>
+      all.map((it) => {
+        if (it.key !== key) return it;
+        URL.revokeObjectURL(it.preview);
+        previews.current.delete(it.preview);
+        const preview = URL.createObjectURL(file);
+        previews.current.add(preview);
+        return {
+          ...it,
+          key: `m${seq.current++}`,
+          file,
+          edit,
+          prepared,
+          preview,
+          status: 'queued',
+          progress: 0,
+          result: undefined,
+          error: undefined,
+        };
+      })
+    );
   }
 
   function moveEarlier(index: number) {
@@ -231,6 +271,20 @@ export function MultiMediaPicker({
                 </span>
               )}
 
+              {!it.isVideo && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(it.key)}
+                  aria-label={`Edit photo ${i + 1}`}
+                  className={`absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-black/60 text-white hover:bg-black/80 ${
+                    max > 1 ? 'h-7 w-7 justify-center' : 'h-8 px-3 text-[12px] font-semibold'
+                  }`}
+                >
+                  <SlidersIcon size={14} />
+                  {max === 1 && 'Edit'}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => remove(it.key)}
@@ -273,6 +327,28 @@ export function MultiMediaPicker({
       )}
 
       {note && <p className="text-xs text-muted">{note}</p>}
+      {items.some((i) => !i.isVideo) && (
+        <p className="text-xs text-muted">Tap the sliders on a photo to crop, straighten or adjust it.</p>
+      )}
+
+      {(() => {
+        const it = items.find((x) => x.key === editing);
+        if (!it) return null;
+        return (
+          <ImageEditor
+            source={it.original}
+            title="Edit photo"
+            aspects={kind === 'story' ? ASPECTS.story : ASPECTS.post}
+            maxLong={COMPRESSION[kind].maxWidthOrHeight}
+            initial={it.edit}
+            onCancel={() => setEditing(null)}
+            onDone={(r) => {
+              setEditing(null);
+              applyEdit(it.key, r.file, { framing: r.framing, adjust: r.adjust, aspect: r.aspect }, !r.raw);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

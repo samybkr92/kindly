@@ -83,6 +83,18 @@ export const VIBES: Record<VibeId, Vibe> = {
     mine: 'rgba(30,36,52,0.88)', mineText: '#ffffff',
     theirs: 'rgba(255,255,255,0.55)', theirsText: '#16171b', meta: 'rgba(22,23,27,0.55)', frosted: true,
   },
+  lavender: {
+    id: 'lavender', tone: 'light', name: 'Lavender',
+    bg: 'radial-gradient(70% 55% at 85% 0%, #fbf7ff 0%, transparent 70%), radial-gradient(60% 50% at 0% 100%, #d9ccff 0%, transparent 70%), linear-gradient(165deg, #efe8ff, #dcd0fb)',
+    mine: 'linear-gradient(135deg, #8f7cf6, #6a55e6)', mineText: '#ffffff',
+    theirs: 'rgba(255,255,255,0.78)', theirsText: '#2b2146', meta: 'rgba(43,33,70,0.55)', frosted: true,
+  },
+  noir: {
+    id: 'noir', tone: 'dark', name: 'Noir',
+    bg: 'radial-gradient(80% 50% at 50% 0%, rgba(201,169,106,0.16), transparent 70%), #080706',
+    mine: 'linear-gradient(135deg, #e6c98f, #b8914f)', mineText: '#17120a',
+    theirs: '#1a1814', theirsText: '#f3ead8', meta: 'rgba(230,212,176,0.55)',
+  },
 };
 
 export const VIBE_LIST = Object.values(VIBES);

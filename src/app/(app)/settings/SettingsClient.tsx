@@ -12,7 +12,7 @@ import {
 import { signOutAction } from '@/app/actions/auth';
 import { LIMITS, type ThemePreset } from '@/lib/validation/schemas';
 import { ThemePicker } from '@/components/ThemePicker';
-import { MediaUploader } from '@/components/MediaUploader';
+import { ProfilePhotos } from '@/components/media/ProfilePhotos';
 import { AboutEditor } from '@/components/about/AboutEditor';
 import { Segmented } from '@/components/ui/Segmented';
 import { paintShell } from '@/components/ModeSwitch';
@@ -96,35 +96,12 @@ function ProfileTab({ profile }: { profile: PublicProfile }) {
         {themeError && <p role="alert" className="mt-2 text-xs text-red-500">{themeError}</p>}
       </section>
 
-      <div className="flex flex-col gap-4">
-        <div>
-          <p className="text-[13px] font-medium text-muted">Avatar</p>
-          <div className="mt-2">
-            <MediaUploader
-              kind="avatar"
-              label="Choose an avatar"
-              currentUrl={profile.avatarUrl}
-              onUploaded={(r) =>
-                startTransition(() => void setProfileMediaAction('avatarUrl', r.url))
-              }
-            />
-          </div>
-        </div>
-
-        <div>
-          <p className="text-[13px] font-medium text-muted">Banner</p>
-          <div className="mt-2">
-            <MediaUploader
-              kind="banner"
-              label="Choose a banner"
-              currentUrl={profile.bannerUrl}
-              onUploaded={(r) =>
-                startTransition(() => void setProfileMediaAction('bannerUrl', r.url))
-              }
-            />
-          </div>
-        </div>
-      </div>
+      <ProfilePhotos
+        avatarUrl={profile.avatarUrl}
+        bannerUrl={profile.bannerUrl}
+        displayName={profile.displayName}
+        onSave={(field, url) => setProfileMediaAction(field, url)}
+      />
 
       <form action={formAction} className="flex flex-col gap-5">
         <Field

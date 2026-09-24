@@ -45,7 +45,7 @@ function ItemIcon({ label, avatarUrl, displayName, on, size }: {
   if (label === 'Inbox') return <MessageIcon size={size} />;
   if (label === 'Activity') return <HeartIcon size={size} />;
   return (
-    <span className={`block rounded-full ${on ? 'ring-2 ring-current' : ''}`}>
+    <span className={`block rounded-full ${on ? 'shadow-[0_0_0_2px_currentColor]' : ''}`}>
       <Avatar src={avatarUrl} name={displayName} size={size} />
     </span>
   );

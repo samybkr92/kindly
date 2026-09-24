@@ -40,6 +40,7 @@ export const IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
 /** Chat "vibes": a per-conversation look either participant can pick. */
 export const VIBE_IDS = [
   'default', 'midnight', 'sunset', 'ocean', 'forest', 'rose', 'aurora', 'mono', 'paper', 'glass',
+  'lavender', 'noir',
 ] as const;
 export type VibeId = (typeof VIBE_IDS)[number];
 

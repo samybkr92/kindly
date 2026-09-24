@@ -48,7 +48,7 @@ export function VibePicker({
     <Sheet label="Chat vibe" onClose={onClose}>
       <h2 className="text-lg font-extrabold tracking-[-0.02em]">Vibe</h2>
       <p className="mt-0.5 text-sm text-muted">You both see it. Changing it leaves a note in the chat.</p>
-      <ul className="mt-4 grid grid-cols-4 gap-x-2.5 gap-y-3 sm:grid-cols-5">
+      <ul className="mt-4 grid grid-cols-4 gap-x-2.5 gap-y-3">
         {VIBE_LIST.map((v) => (
           <li key={v.id}>
             <button

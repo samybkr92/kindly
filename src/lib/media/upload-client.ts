@@ -19,12 +19,17 @@ export interface UploadResult {
 const IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
 const VIDEO_MIME = ['video/mp4', 'video/webm', 'video/quicktime'];
 
-const COMPRESSION: Record<UploadKind, { maxWidthOrHeight: number; maxSizeMB: number }> = {
-  avatar:  { maxWidthOrHeight: 512,  maxSizeMB: 0.3 },
-  banner:  { maxWidthOrHeight: 1600, maxSizeMB: 1.0 },
-  post:    { maxWidthOrHeight: 2048, maxSizeMB: 1.8 },
-  story:   { maxWidthOrHeight: 1440, maxSizeMB: 1.2 },
-  message: { maxWidthOrHeight: 1600, maxSizeMB: 0.8 },
+/**
+ * Sized for today's screens at 3x density: a profile photo shown full-width
+ * as a cover, a story filling a tall phone. The old caps (a 512px, 300KB
+ * avatar) looked soft the moment a photo was shown large.
+ */
+export const COMPRESSION: Record<UploadKind, { maxWidthOrHeight: number; maxSizeMB: number }> = {
+  avatar:  { maxWidthOrHeight: 1080, maxSizeMB: 0.9 },
+  banner:  { maxWidthOrHeight: 2400, maxSizeMB: 2.4 },
+  post:    { maxWidthOrHeight: 2160, maxSizeMB: 2.6 },
+  story:   { maxWidthOrHeight: 1920, maxSizeMB: 2.2 },
+  message: { maxWidthOrHeight: 2048, maxSizeMB: 1.8 },
 };
 
 export class UploadError extends Error {}
@@ -52,7 +57,14 @@ export async function uploadMedia(
   file: File,
   kind: UploadKind,
   onProgress?: (pct: number) => void,
-  extra?: { conversationId?: string }
+  extra?: {
+    conversationId?: string;
+    /**
+     * Already sized and encoded by the photo editor: upload as-is. A second
+     * lossy pass would only soften what the editor carefully produced.
+     */
+    prepared?: boolean;
+  }
 ): Promise<UploadResult> {
   // iOS sometimes reports an empty type for HEIC; fall back to the extension.
   const type = file.type || guessTypeFromName(file.name);
@@ -72,11 +84,12 @@ export async function uploadMedia(
   let payload: Blob = file;
   let filename = file.name || 'upload';
 
-  if (isImage) {
+  if (isImage && !extra?.prepared) {
     const opts = COMPRESSION[kind];
     payload = await imageCompression(file, {
       maxWidthOrHeight: opts.maxWidthOrHeight,
       maxSizeMB: opts.maxSizeMB,
+      initialQuality: 0.9,
       useWebWorker: true,
       fileType: 'image/webp',
     });

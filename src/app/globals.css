@@ -53,41 +53,63 @@ html:has([data-app-theme='dark']) {
     radial-gradient(70% 60% at 25% 20%, rgb(70 70 70), transparent 70%),
     radial-gradient(60% 60% at 90% 70%, rgb(40 40 40), transparent 70%),
     rgb(8 8 8);
+  --k-avatar-ring: rgb(28 28 28);
+  --k-avatar-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 12px 28px -12px rgb(0 0 0 / 0.9);
   color-scheme: dark;
 }
 
 [data-theme='grey'],
 html:has([data-app-theme='grey']) {
-  --k-bg: 222 224 229;
+  /* Liquid glass on brushed silver. Monochrome on purpose — graphite ink,
+     graphite accents, a metallic story ring — so the glass itself (blur,
+     light edges, a soft sheen) is the whole look. */
+  --k-bg: 226 229 235;
   --k-surface: 255 255 255;
-  --k-raised: 232 234 239;
-  --k-ink: 22 23 27;
-  --k-muted: 92 94 102;
-  --k-line: 255 255 255;
-  --k-accent: 63 91 169;
-  --k-like: 214 55 84;
-  --k-ring: linear-gradient(45deg, rgb(63 91 169), rgb(214 55 84));
+  --k-raised: 241 243 247;
+  --k-ink: 17 19 24;
+  --k-muted: 84 89 100;
+  --k-line: 204 208 217;
+  --k-accent: 24 26 32;
+  --k-like: 232 45 72;
+  --k-ring: linear-gradient(140deg, rgb(250 251 253), rgb(150 158 174) 38%, rgb(38 41 50) 72%, rgb(170 177 191));
 
-  --k-radius-card: 22px;
-  --k-shadow-card: 0 10px 40px -14px rgb(30 35 50 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.9);
-  --k-shadow-float: 0 18px 50px -14px rgb(30 35 50 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.7);
-  --k-card-border: 1px solid rgb(255 255 255 / 0.7);
-  /* Something behind the glass to blur: soft light and shade, no hue. */
+  --k-radius-card: 24px;
+  --k-shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(255 255 255 / 0.3),
+    0 2px 6px -2px rgb(22 26 36 / 0.1),
+    0 24px 48px -26px rgb(22 26 36 / 0.36);
+  --k-shadow-float:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 0 0 1px rgb(255 255 255 / 0.6),
+    0 32px 64px -24px rgb(22 26 36 / 0.45);
+  --k-card-border: 1px solid rgb(255 255 255 / 0.75);
+  /* Brushed silver with pools of light and shade for the glass to bend. */
   --k-backdrop:
-    radial-gradient(60% 50% at 10% 0%, rgb(255 255 255 / 0.95), transparent 70%),
-    radial-gradient(50% 45% at 95% 15%, rgb(176 182 196 / 0.9), transparent 70%),
-    radial-gradient(55% 50% at 80% 95%, rgb(255 255 255 / 0.8), transparent 70%),
-    radial-gradient(45% 40% at 5% 85%, rgb(170 176 190 / 0.8), transparent 70%),
-    linear-gradient(160deg, rgb(232 234 239), rgb(208 211 219));
-  --k-dock-bg: rgb(255 255 255 / 0.42);
-  --k-dock-border: rgb(255 255 255 / 0.75);
-  --k-dock-shadow: 0 20px 48px -14px rgb(30 35 50 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.95);
-  --k-active-bg: rgb(255 255 255 / 0.9);
-  --k-active-ink: 22 23 27;
-  --k-active-shadow: 0 6px 16px -6px rgb(30 35 50 / 0.3), inset 0 1px 0 rgb(255 255 255);
-  --k-panel-bg: rgb(255 255 255 / 0.48);
-  --k-panel-border: rgb(255 255 255 / 0.8);
-  --k-hero-fallback: var(--k-backdrop);
+    radial-gradient(42% 34% at 10% 6%, rgb(255 255 255 / 0.95), transparent 72%),
+    radial-gradient(38% 32% at 90% 12%, rgb(172 180 197 / 0.85), transparent 70%),
+    radial-gradient(48% 40% at 70% 58%, rgb(255 255 255 / 0.7), transparent 70%),
+    radial-gradient(42% 36% at 14% 74%, rgb(156 164 181 / 0.7), transparent 70%),
+    radial-gradient(40% 32% at 94% 96%, rgb(190 197 211 / 0.9), transparent 70%),
+    linear-gradient(168deg, rgb(240 242 246) 0%, rgb(221 224 231) 52%, rgb(203 207 217) 100%);
+  --k-dock-bg: rgb(255 255 255 / 0.48);
+  --k-dock-border: rgb(255 255 255 / 0.82);
+  --k-dock-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(255 255 255 / 0.25),
+    0 2px 8px -2px rgb(22 26 36 / 0.1),
+    0 26px 52px -20px rgb(22 26 36 / 0.42);
+  --k-active-bg: rgb(22 24 30 / 0.9);
+  --k-active-ink: 255 255 255;
+  --k-active-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 10px 20px -10px rgb(22 26 36 / 0.6);
+  --k-panel-bg: rgb(255 255 255 / 0.5);
+  --k-panel-border: rgb(255 255 255 / 0.85);
+  --k-hero-fallback:
+    radial-gradient(60% 50% at 25% 20%, rgb(255 255 255 / 0.9), transparent 70%),
+    radial-gradient(55% 55% at 85% 75%, rgb(120 128 145 / 0.8), transparent 70%),
+    linear-gradient(155deg, rgb(226 229 235), rgb(160 167 181));
+  --k-avatar-ring: linear-gradient(145deg, rgb(255 255 255), rgb(208 213 222) 55%, rgb(170 177 190));
+  --k-avatar-shadow: inset 0 1px 0 rgb(255 255 255), 0 12px 26px -12px rgb(22 26 36 / 0.5);
   color-scheme: light;
 }
 
@@ -104,8 +126,10 @@ html:has([data-app-theme='beige']) {
   --k-ring: linear-gradient(45deg, rgb(150 60 38), rgb(196 140 70));
 
   --k-radius-card: 8px;
-  --k-shadow-card: 3px 3px 0 0 rgb(52 38 28 / 0.1);
-  --k-shadow-float: 4px 4px 0 0 rgb(52 38 28 / 0.14), 0 0 0 1px rgb(var(--k-line));
+  /* A printed card's edge — straight down, never diagonal: an offset to the
+     side made every round thing (the avatar ring, the dock) look misaligned. */
+  --k-shadow-card: 0 2px 0 0 rgb(52 38 28 / 0.08), 0 14px 28px -20px rgb(52 38 28 / 0.4);
+  --k-shadow-float: 0 18px 40px -18px rgb(52 38 28 / 0.45), 0 0 0 1px rgb(var(--k-line));
   --k-card-border: 1px solid rgb(52 38 28 / 0.2);
   /* Paper: fractal-noise grain over a faint vignette. */
   --k-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.22 0 0 0 0 0.12 0 0 0 0.11 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
@@ -114,7 +138,7 @@ html:has([data-app-theme='beige']) {
     radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(120 84 44 / 0.16));
   --k-dock-bg: rgb(245 238 222);
   --k-dock-border: rgb(52 38 28 / 0.22);
-  --k-dock-shadow: 4px 4px 0 0 rgb(52 38 28 / 0.14);
+  --k-dock-shadow: 0 1px 2px rgb(52 38 28 / 0.12), 0 16px 34px -18px rgb(52 38 28 / 0.5);
   --k-active-bg: rgb(52 38 28);
   --k-active-ink: 245 238 222;
   --k-active-shadow: none;
@@ -124,6 +148,8 @@ html:has([data-app-theme='beige']) {
     var(--k-grain),
     radial-gradient(80% 70% at 30% 20%, rgb(214 190 150), transparent 70%),
     linear-gradient(160deg, rgb(200 172 130), rgb(150 112 76));
+  --k-avatar-ring: rgb(245 238 222);
+  --k-avatar-shadow: 0 0 0 1px rgb(52 38 28 / 0.22), 0 10px 22px -12px rgb(52 38 28 / 0.55);
   color-scheme: light;
 }
 
@@ -225,26 +251,107 @@ html:has([data-app-theme]) body::before {
   backdrop-filter: blur(14px) saturate(1.4);
 }
 
+/* The ring around a profile photo: perfectly concentric in every mode — a
+   solid band and a soft shadow that falls straight down, nothing offset. */
+.k-avatar-ring {
+  display: block;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--k-avatar-ring);
+  box-shadow: var(--k-avatar-shadow);
+}
+
+/* Photo-editor sliders: a hairline track and a round white thumb. */
+.k-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.k-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #fff var(--k-fill, 50%), rgb(255 255 255 / 0.22) var(--k-fill, 50%));
+}
+.k-range::-moz-range-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.22);
+}
+.k-range::-moz-range-progress {
+  height: 3px;
+  border-radius: 9999px;
+  background: #fff;
+}
+.k-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9.5px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+}
+.k-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+}
+.k-range:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 9999px;
+}
+
 /* ---- Glass (grey) --------------------------------------------------------- */
+
+/* Every glass surface: heavy blur with boosted saturation (what makes glass
+   read as glass rather than as a faded white box), a light sheen falling
+   from the top-left, and bright edges from the tokens' inset highlights. */
+[data-theme='grey'] :is(.k-card, .k-panel, .k-dock, .k-bar, .k-glass) {
+  background-image: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.55) 0%,
+    rgb(255 255 255 / 0.12) 42%,
+    rgb(255 255 255 / 0.04) 60%,
+    rgb(255 255 255 / 0.22) 100%
+  );
+}
 
 [data-theme='grey'] .k-card,
 [data-theme='grey'].k-card {
-  background-color: rgb(255 255 255 / 0.42);
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  backdrop-filter: blur(24px) saturate(1.6);
+  background-color: rgb(255 255 255 / 0.4);
+  -webkit-backdrop-filter: blur(26px) saturate(1.8);
+  backdrop-filter: blur(26px) saturate(1.8);
+}
+
+[data-theme='grey'] .k-dock {
+  -webkit-backdrop-filter: blur(26px) saturate(1.9);
+  backdrop-filter: blur(26px) saturate(1.9);
 }
 
 [data-theme='grey'] .bg-surface {
-  --tw-bg-opacity: 0.55;
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  backdrop-filter: blur(16px) saturate(1.5);
+  --tw-bg-opacity: 0.5;
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
 }
 
 [data-theme='grey'] .k-bar {
-  background-color: rgb(255 255 255 / 0.38);
-  -webkit-backdrop-filter: blur(28px) saturate(1.8);
-  backdrop-filter: blur(28px) saturate(1.8);
+  background-color: rgb(236 238 243 / 0.5);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9);
+  backdrop-filter: blur(30px) saturate(1.9);
   border-color: rgb(255 255 255 / 0.6);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.55), 0 10px 24px -22px rgb(22 26 36 / 0.5);
+}
+
+/* Solid controls (primary buttons) get a graphite gloss. */
+[data-theme='grey'] .bg-ink {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%);
 }
 
 /* ---- Vintage (beige) ------------------------------------------------------- */

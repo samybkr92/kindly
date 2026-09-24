@@ -6,7 +6,7 @@ import { CheckIcon } from './ui/icons';
 const COPY: Record<ThemePreset, { name: string; line: string }> = {
   dark: { name: 'Dark', line: 'True black. Nothing but your photos.' },
   beige: { name: 'Beige', line: 'Vintage paper and sepia ink.' },
-  grey: { name: 'Grey', line: 'Frosted glass over soft grey.' },
+  grey: { name: 'Grey', line: 'Liquid glass on brushed silver.' },
 };
 
 /**
@@ -77,8 +77,9 @@ function Miniature({ preset }: { preset: ThemePreset }) {
       data-theme={preset}
       aria-hidden
       className="block overflow-hidden rounded-xl border border-line bg-bg p-2"
+      style={{ backgroundImage: 'var(--k-backdrop)' }}
     >
-      <span className="block overflow-hidden rounded-lg border border-line bg-surface">
+      <span className="k-card block overflow-hidden !rounded-lg">
         <span className="flex items-center gap-1.5 p-1.5">
           <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-accent" />
           <span className="h-1.5 w-8 rounded-full bg-ink/80" />

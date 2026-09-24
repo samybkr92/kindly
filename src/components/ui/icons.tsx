@@ -336,3 +336,48 @@ export function ChevronDownIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export function RotateIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M19.4 11.6A7.4 7.4 0 1 1 17 6.2" />
+      <path d="M19.6 3.8v4.4h-4.4" />
+    </Svg>
+  );
+}
+
+export function FlipIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3.4v17.2" strokeDasharray="2 2.4" />
+      <path d="M9 6.4 3.6 17.6H9V6.4ZM15 6.4l5.4 11.2H15V6.4Z" />
+    </Svg>
+  );
+}
+
+export function FocusIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4 8.4V6.2A2.2 2.2 0 0 1 6.2 4h2.2M15.6 4h2.2A2.2 2.2 0 0 1 20 6.2v2.2M20 15.6v2.2a2.2 2.2 0 0 1-2.2 2.2h-2.2M8.4 20H6.2A2.2 2.2 0 0 1 4 17.8v-2.2" />
+    </Svg>
+  );
+}
+
+export function CropIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6.6 2.8v12.4a2.2 2.2 0 0 0 2.2 2.2h12.4" />
+      <path d="M2.8 6.6h12.4a2.2 2.2 0 0 1 2.2 2.2v12.4" />
+    </Svg>
+  );
+}
+
+export function SparkleIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3.2c.5 4.4 2.4 6.3 6.8 6.8-4.4.5-6.3 2.4-6.8 6.8-.5-4.4-2.4-6.3-6.8-6.8 4.4-.5 6.3-2.4 6.8-6.8Z" />
+      <path d="M18.6 15.6c.2 1.6.9 2.3 2.4 2.4-1.5.2-2.2.9-2.4 2.4-.2-1.5-.9-2.2-2.4-2.4 1.5-.1 2.2-.8 2.4-2.4Z" />
+    </Svg>
+  );
+}

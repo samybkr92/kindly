@@ -124,8 +124,8 @@ export default async function ProfilePage({ params }: { params: { username: stri
                   </span>
                 ))}
               </h1>
-              <span className="k-dock mt-1 shrink-0 rounded-full p-[3px]">
-                <Avatar src={profile.avatarUrl} name={profile.displayName} size={54} />
+              <span className="k-avatar-ring mt-1 shrink-0">
+                <Avatar src={profile.avatarUrl} name={profile.displayName} size={58} />
               </span>
             </div>
 
