@@ -5,6 +5,8 @@ import { getProfileByUsername } from '@/lib/db/repositories/profiles';
 import { listFollowers, listFollowing } from '@/lib/db/repositories/social';
 import { followingSet } from '@/lib/db/repositories/discover';
 import { toObjectId } from '@/lib/db/dto';
+import { canSeeContentOf } from '@/lib/auth/guards';
+import { getT } from '@/lib/i18n/server';
 import { PAGE_COLUMN, TopBar } from './TopBar';
 import { FollowButton } from './FollowButton';
 import { Avatar, Empty } from './ui/primitives';
@@ -20,20 +22,30 @@ export async function PeopleListPage({ username, which }: { username: string; wh
   if (!profile) notFound();
 
   const profileId = toObjectId(profile.id)!;
-  const page = which === 'followers'
-    ? await listFollowers(profileId, viewerId, null, 100)
-    : await listFollowing(profileId, viewerId, null, 100);
+  const t = getT();
+  // A private account's lists are part of what only its followers see.
+  const visible = await canSeeContentOf(viewerId, profileId);
+  const page = !visible
+    ? { items: [] }
+    : which === 'followers'
+      ? await listFollowers(profileId, viewerId, null, 100)
+      : await listFollowing(profileId, viewerId, null, 100);
   const youFollow = await followingSet(viewerId, page.items.map((p) => p.id));
-  const title = which === 'followers' ? 'Followers' : 'Following';
+  const title = which === 'followers' ? t('title.followers') : t('title.following');
 
   return (
     <>
       <TopBar title={title} back={`/u/${profile.username}`} />
       <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
         <p className="mb-3 px-1 text-sm text-muted">@{profile.username}</p>
-        {page.items.length === 0 ? (
+        {!visible ? (
           <Empty
-            title={which === 'followers' ? 'No followers yet' : 'Not following anyone yet'}
+            title={t('profile.lockedTitle')}
+            body={t('profile.lockedBody', { name: profile.displayName.split(/\s+/)[0] })}
+          />
+        ) : page.items.length === 0 ? (
+          <Empty
+            title={which === 'followers' ? t('profile.noFollowers') : t('profile.noFollowing')}
           />
         ) : (
           <ul className="k-card divide-y divide-line !rounded-[24px] px-4">

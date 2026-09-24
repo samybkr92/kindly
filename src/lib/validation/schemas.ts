@@ -60,6 +60,23 @@ export const KIND_WORD_MAX = 280;
 export const KIND_WORD_STATUS = ['pending', 'shown', 'hidden'] as const;
 export type KindWordStatus = (typeof KIND_WORD_STATUS)[number];
 
+/** Who may start a conversation with you, and who may comment on your posts. */
+export const MESSAGE_PERMISSION = ['everyone', 'following'] as const;
+export type MessagePermission = (typeof MESSAGE_PERMISSION)[number];
+export const COMMENT_PERMISSION = ['everyone', 'followers', 'off'] as const;
+export type CommentPermission = (typeof COMMENT_PERMISSION)[number];
+
+/** What can notify you (push and the Activity dot). All on by default. */
+export const NOTIFY_KINDS = ['messages', 'calls', 'follows', 'likes', 'comments', 'kindWords'] as const;
+export type NotifyKind = (typeof NOTIFY_KINDS)[number];
+
+export const LOCALES = ['en', 'fr'] as const;
+export type Locale = (typeof LOCALES)[number];
+
+export const FEEDBACK_KINDS = ['bug', 'idea', 'help', 'other'] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+export const FEEDBACK_MAX = 2000;
+
 /** Notes: a one-line thought shown over your photo in the inbox for a day. */
 export const NOTE_MAX = 60;
 export const PINNED_MAX = 3;

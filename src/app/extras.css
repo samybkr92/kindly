@@ -1,0 +1,67 @@
+/* ---- The curved nav bar (components/nav/CurvedBar) ----------------------- */
+
+/* The bar's surface: the mode's dock fill, frosted where the mode is glass. */
+.k-dock-shape {
+  background: var(--k-dock-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+
+[data-theme='beige'] .k-dock-shape {
+  background-image: var(--k-grain);
+}
+
+/* Its soft shadow, drawn from the same outline. */
+.k-bar-shadow {
+  fill: rgb(0 0 0 / 0.75);
+}
+
+[data-theme='grey'] .k-bar-shadow {
+  fill: rgb(30 36 52 / 0.22);
+}
+
+[data-theme='beige'] .k-bar-shadow {
+  fill: rgb(52 38 28 / 0.26);
+}
+
+/* ---- Settings → Accessibility (set on <html> before first paint) --------- */
+
+/* Text size scales the whole app evenly, sizes set in px included. */
+html[data-text='sm'] body { zoom: 0.93; }
+html[data-text='lg'] body { zoom: 1.1; }
+html[data-text='xl'] body { zoom: 1.2; }
+
+/* Reduce motion: every animation and transition finishes at once. */
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Increase contrast: secondary text and dividers move toward the ink. */
+html[data-contrast='more'][data-theme='dark'],
+html[data-contrast='more'] [data-theme='dark'] {
+  --k-muted: 214 214 214;
+  --k-line: 84 84 84;
+  --k-dock-border: rgb(255 255 255 / 0.22);
+}
+
+html[data-contrast='more'][data-theme='grey'],
+html[data-contrast='more'] [data-theme='grey'] {
+  --k-muted: 38 42 50;
+  --k-line: 146 152 166;
+}
+
+html[data-contrast='more'][data-theme='beige'],
+html[data-contrast='more'] [data-theme='beige'] {
+  --k-muted: 70 54 40;
+  --k-line: 150 128 98;
+}
+
+/* The nav bars keep their designed size (their shape is drawn to it). */
+html[data-text='sm'] .k-nozoom { zoom: calc(1 / 0.93); }
+html[data-text='lg'] .k-nozoom { zoom: calc(1 / 1.1); }
+html[data-text='xl'] .k-nozoom { zoom: calc(1 / 1.2); }

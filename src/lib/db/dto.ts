@@ -31,6 +31,7 @@ export interface PublicProfile {
   /** The live note, if one hasn't expired. */
   note: string | null;
   pinnedPostIds: string[];
+  isPrivate: boolean;
   followerCount: number;
   followingCount: number;
   postCount: number;
@@ -183,6 +184,7 @@ export function toPublicProfile(p: ProfileDoc): PublicProfile {
     openTo: p.openTo ?? [],
     note: p.note && p.note.expiresAt > new Date() ? p.note.text : null,
     pinnedPostIds: (p.pinnedPostIds ?? []).map((id) => id.toHexString()),
+    isPrivate: Boolean(p.isPrivate),
     followerCount: p.followerCount,
     followingCount: p.followingCount,
     postCount: p.postCount,

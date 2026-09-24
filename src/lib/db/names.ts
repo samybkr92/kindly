@@ -21,6 +21,7 @@ export const COLLECTIONS = {
   reports: 'reports',
   blocks: 'blocks',
   kindWords: 'kindWords',
+  followRequests: 'followRequests',
   // Auth and infrastructure.
   users: 'users',
   emailTokens: 'emailTokens',
@@ -28,6 +29,8 @@ export const COLLECTIONS = {
   // Short-lived plumbing: call signalling and chunked uploads (both TTL).
   callSignals: 'callSignals',
   uploadChunks: 'uploadChunks',
+  pushSubscriptions: 'pushSubscriptions',
+  feedback: 'feedback',
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

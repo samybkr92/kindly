@@ -15,6 +15,7 @@ import { BackIcon, ChevronDownIcon, ImageIcon, PaletteIcon, PhoneIcon, VideoIcon
 import { LineRow, MessageRow, clockTime, stamp, type ChatItem } from '@/components/chat/MessageRow';
 import { Composer, type ComposerHandle } from '@/components/chat/Composer';
 import { MediaViewer, MessageMenu, VibePicker } from '@/components/chat/Sheets';
+import { playSound } from '@/lib/client/sound';
 
 const PAGE = 50;
 const GROUP_MS = 5 * 60_000;
@@ -123,6 +124,7 @@ export function Thread({
   }, [conversationId]);
 
   // ---- Live ---------------------------------------------------------------
+  const chimed = useRef(new Set<string>());
   useEffect(() => {
     if (blocked) return;
     const es = new EventSource(`/api/messages/${conversationId}/stream`);
@@ -144,6 +146,13 @@ export function Thread({
       }
       upsert(msg);
       if (!msg.isMine && !msg.readAt && !msg.unsent) markRead();
+      // A soft chime for a message that just arrived (not a replay after a
+      // reconnect, and not a vibe change or an unsend).
+      if (!msg.isMine && !msg.unsent && !msg.event && !chimed.current.has(msg.id) &&
+          Date.now() - new Date(msg.createdAt).getTime() < 15_000) {
+        chimed.current.add(msg.id);
+        playSound('message');
+      }
     });
     es.addEventListener('unsupported', () => {
       setLiveUnsupported(true);
@@ -282,6 +291,7 @@ export function Thread({
     fd.set('content', text);
     const res = await sendMessageAction(null, fd).catch(() => null);
     if (res?.ok) {
+      playSound('sent');
       upsert(res.data, tempId);
     } else {
       setItems((prev) => prev.map((m) => (m.id === tempId ? { ...m, pending: false, failed: true } : m)));

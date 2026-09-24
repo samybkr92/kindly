@@ -4,7 +4,9 @@ import { getSessionUserId } from '@/lib/auth/session';
 import { getProfileByUsername } from '@/lib/db/repositories/profiles';
 import { getUserPosts } from '@/lib/db/repositories/posts';
 import { listAchievements, listBoards } from '@/lib/db/repositories/boards';
-import { isFollowing } from '@/lib/db/repositories/social';
+import { followState } from '@/lib/db/repositories/requests';
+import { getT } from '@/lib/i18n/server';
+import { LockIcon } from '@/components/ui/icons-more';
 import { toObjectId } from '@/lib/db/dto';
 import { Avatar } from '@/components/ui/primitives';
 import { KindWords } from '@/components/kind/KindWords';
@@ -65,13 +67,18 @@ export default async function ProfilePage({ params }: { params: { username: stri
   const profileId = toObjectId(profile.id)!;
   const isSelf = viewerId?.equals(profileId) ?? false;
 
-  const [posts, boards, achievements, following, kindWords] = await Promise.all([
+  const [posts, boards, achievements, state, kindWords] = await Promise.all([
     getUserPosts(profileId, viewerId),
     listBoards(profileId, viewerId),
     listAchievements(profileId, viewerId),
-    viewerId && !isSelf ? isFollowing(viewerId, profileId) : Promise.resolve(false),
+    viewerId && !isSelf ? followState(viewerId, profileId) : Promise.resolve('none' as const),
     listKindWords(profileId, viewerId),
   ]);
+  // A private account shows its header to everyone, and the rest only to
+  // the people it let in.
+  const locked = profile.isPrivate && !isSelf && state !== 'following';
+  const firstName = profile.displayName.split(/\s+/)[0];
+  const t = getT();
 
   const hero = profile.bannerUrl ?? profile.avatarUrl;
   const chip = 'k-chip-photo flex h-10 items-center rounded-full text-[13px] font-semibold';
@@ -98,16 +105,19 @@ export default async function ProfilePage({ params }: { params: { username: stri
           style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}
         >
           {isSelf ? (
-            <Link href="/settings" aria-label="Settings" className={`${chip} w-10 justify-center`}>
+            <Link href="/settings" aria-label={t('nav.settings')} className={`${chip} w-10 justify-center`}>
               <SlidersIcon size={19} />
             </Link>
           ) : (
             <BackButton fallback={viewerId ? '/feed' : '/explore'} className="k-chip-photo" />
           )}
-          <span className={`${chip} min-w-0 truncate px-4`}>@{profile.username}</span>
+          <span className={`${chip} min-w-0 gap-1.5 truncate px-4`}>
+            {profile.isPrivate && <LockIcon size={14} className="shrink-0" />}
+            <span className="truncate">@{profile.username}</span>
+          </span>
           {isSelf ? (
             <Link href="/settings" className={`${chip} px-4 transition-transform`}>
-              Edit profile
+              {t('profile.edit')}
             </Link>
           ) : (
             <ShareButton
@@ -168,7 +178,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
 
             {profile.openTo.length > 0 && (
               <div className="mt-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">Open to</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">{t('profile.openTo')}</p>
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">
                   {profile.openTo.map((o) => (
                     <li key={o}>
@@ -186,9 +196,17 @@ export default async function ProfilePage({ params }: { params: { username: stri
             )}
 
             <div className="mt-5 grid grid-cols-3 gap-2">
-              <Stat value={profile.followerCount} label="Followers" href={`/u/${profile.username}/followers`} />
-              <Stat value={profile.followingCount} label="Following" href={`/u/${profile.username}/following`} />
-              <Stat value={profile.postCount} label="Posts" />
+              <Stat
+                value={profile.followerCount}
+                label={t('profile.followers')}
+                href={locked ? undefined : `/u/${profile.username}/followers`}
+              />
+              <Stat
+                value={profile.followingCount}
+                label={t('profile.following')}
+                href={locked ? undefined : `/u/${profile.username}/following`}
+              />
+              <Stat value={profile.postCount} label={t('profile.posts')} />
             </div>
 
             {profile.tags.length > 0 && (
@@ -213,13 +231,28 @@ export default async function ProfilePage({ params }: { params: { username: stri
                   username={profile.username}
                   displayName={profile.displayName}
                   signedIn={Boolean(viewerId)}
-                  initialFollowing={following}
+                  initialFollowing={state === 'following'}
+                  initialRequested={state === 'requested'}
                 />
               </div>
             )}
           </div>
         </section>
 
+        {locked ? (
+          <section className="relative z-10 mx-3 mt-6 flex flex-col items-center gap-2 rounded-[28px] border border-line px-6 py-12 text-center sm:mx-5">
+            <span className="mb-1 flex h-16 w-16 items-center justify-center rounded-full border-[1.5px] border-ink text-ink">
+              <LockIcon size={28} />
+            </span>
+            <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">{t('profile.lockedTitle')}</h2>
+            <p className="max-w-xs text-[14px] leading-relaxed text-muted">
+              {state === 'requested'
+                ? t('profile.lockedRequested', { name: firstName })
+                : t('profile.lockedBody', { name: firstName })}
+            </p>
+          </section>
+        ) : (
+        <>
         <div className="relative z-10 px-3 sm:px-5">
           <KindWords
             profileId={profile.id}
@@ -242,6 +275,8 @@ export default async function ProfilePage({ params }: { params: { username: stri
             isSelf={isSelf}
           />
         </div>
+        </>
+        )}
       </main>
     </div>
   );

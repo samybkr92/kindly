@@ -24,6 +24,10 @@ export const LIMITS = {
   // Kind words and notes: generous for people, useless for a spammer.
   kindword: { max: 20, windowMs: 60 * 60 * 1000 },
   note:    { max: 30, windowMs: 60 * 60 * 1000 },
+  feedback: { max: 8, windowMs: 60 * 60 * 1000 },
+  password: { max: 8, windowMs: 60 * 60 * 1000 },
+  pushTest: { max: 10, windowMs: 60 * 60 * 1000 },
+  export:  { max: 5,  windowMs: 60 * 60 * 1000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

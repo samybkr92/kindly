@@ -13,6 +13,7 @@ import {
 } from '@/lib/db/repositories/posts';
 import { deleteMedia, mediaIdFromUrl, resolveOwnMedia } from '@/lib/media/storage';
 import { guarded, ok, fail, type ActionResult } from './_result';
+import { notifyComment, notifyLike } from '@/lib/db/repositories/notifications';
 
 export async function createPostAction(
   _prev: ActionResult<{ id: string }> | null,
@@ -85,7 +86,9 @@ export async function toggleLikeAction(
     const userId = await requireUserId();
     const id = toObjectId(postId);
     if (!id) return fail('Post not found.');
-    return ok(await toggleLike(userId, id));
+    const result = await toggleLike(userId, id);
+    if (result.liked) notifyLike(userId, id);
+    return ok(result);
   });
 }
 
@@ -125,6 +128,7 @@ export async function addCommentAction(
     if (!id) return fail('Post not found.');
 
     await addComment(userId, id, parsed.data.content);
+    notifyComment(userId, id, parsed.data.content);
     revalidatePath(`/p/${parsed.data.postId}`);
     return ok();
   });

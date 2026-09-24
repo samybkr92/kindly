@@ -6,6 +6,7 @@ import { PostCard } from '@/components/PostCard';
 import { PinTile } from '@/components/PostTiles';
 import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 import { CommentSection } from './CommentSection';
+import { getT } from '@/lib/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
 
   return (
     <>
-    <TopBar title="Post" back="/feed" />
+    <TopBar title={getT()('title.post')} back="/feed" />
     <main className={`k-enter ${PAGE_COLUMN} pb-5 pt-1`}>
       <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} />
 

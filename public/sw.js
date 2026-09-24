@@ -21,7 +21,7 @@
 // Bumping the version deletes every older cache on activation: v1's
 // per-viewer payloads, v2's stale copies of earlier icons, and v3's manifest
 // from before the PNG app icons.
-const VERSION = 'kindly-v4';
+const VERSION = 'kindly-v5';
 const SHELL = [
   '/offline',
   '/icons/kindly-swirl.svg',
@@ -95,6 +95,49 @@ self.addEventListener('fetch', (event) => {
         .catch(() => cached);
 
       return cached ?? network;
+    })
+  );
+});
+
+/*
+ * Notifications (Web Push). The server sends { title, body, url, tag }; this
+ * shows it with the app's icon, and a tap focuses an open kindly window on
+ * that page (or opens one). A `tag` replaces the previous notification for
+ * the same thread instead of stacking a pile of them.
+ */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'kindly', body: event.data ? event.data.text() : '' };
+  }
+  const title = data.title || 'kindly';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/favicon-32.png',
+      tag: data.tag,
+      renotify: Boolean(data.tag),
+      requireInteraction: Boolean(data.call),
+      vibrate: data.call ? [300, 200, 300, 200, 300] : [80],
+      data: { url: data.url || '/feed' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/feed', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      for (const w of windows) {
+        if (new URL(w.url).origin === self.location.origin && 'focus' in w) {
+          return w.focus().then(() => ('navigate' in w ? w.navigate(target) : undefined));
+        }
+      }
+      return self.clients.openWindow(target);
     })
   );
 });

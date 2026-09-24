@@ -1,4 +1,8 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { I18nProvider } from '@/lib/i18n/client';
+import { LOCALE_COOKIE, asLocale } from '@/lib/i18n';
+import { getLocale as getAccountLocale } from '@/lib/db/repositories/settings';
 import { getSessionUserId } from '@/lib/auth/session';
 import { getOwnProfile } from '@/lib/db/repositories/profiles';
 import { totalUnread } from '@/lib/db/repositories/messages';
@@ -26,9 +30,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // profiles, boards, single posts. They get the bare page with no nav rather
   // than a redirect, because those pages are meant to be linkable to anyone.
   // Middleware gates the private routes; each page re-checks for itself.
+  const cookieLocale = cookies().get(LOCALE_COOKIE)?.value;
   if (!userId) {
-    return <div className="min-h-lvh">{children}</div>;
+    return (
+      <div className="min-h-lvh">
+        <I18nProvider locale={asLocale(cookieLocale)}>{children}</I18nProvider>
+      </div>
+    );
   }
+  // A new device has no language cookie yet: take it from the account (the
+  // provider then writes the cookie, so this lookup happens once).
+  const locale = cookieLocale ? asLocale(cookieLocale) : await getAccountLocale(userId);
 
   const profile = await getOwnProfile(userId);
   if (!profile) redirect('/onboarding');
@@ -58,20 +70,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       data-app-theme={profile.themePreset}
       className="min-h-lvh bg-bg pb-32 text-ink sm:pb-12 sm:pl-[92px]"
     >
-      {/* Calls ring on every page, so the provider wraps the whole shell. */}
-      <CallProvider>
-        {needsVerify && account && <VerifyBanner email={account.email} />}
-        {children}
-      </CallProvider>
-      <AppNav
-        username={profile.username}
-        avatarUrl={profile.avatarUrl}
-        displayName={profile.displayName}
-        unread={unread}
-        mode={profile.themePreset}
-        activity={unseenActivity}
-      />
-      <Shortcuts username={profile.username} />
+      <I18nProvider locale={locale} remember={!cookieLocale}>
+        {/* Calls ring on every page, so the provider wraps the whole shell. */}
+        <CallProvider>
+          {needsVerify && account && <VerifyBanner email={account.email} />}
+          {children}
+        </CallProvider>
+        <AppNav
+          username={profile.username}
+          avatarUrl={profile.avatarUrl}
+          displayName={profile.displayName}
+          unread={unread}
+          mode={profile.themePreset}
+          activity={unseenActivity}
+        />
+        <Shortcuts username={profile.username} />
+      </I18nProvider>
     </div>
   );
 }

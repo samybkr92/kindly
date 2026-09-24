@@ -76,10 +76,11 @@ set_env() {
 set_env MONGODB_URI "$MONGODB_URI"
 set_env MONGODB_DB  "$MONGODB_DB"
 
-# Email, if configured locally: copied across so verification and password
-# reset mails actually send. Secrets stay in .env.local (never committed) and
+# Email and push keys, if configured locally: copied across so verification
+# and password reset mails send and notifications reach devices. Secrets stay in .env.local (never committed) and
 # go straight to Vercel — they never pass through the terminal output.
-for key in GMAIL_USER GMAIL_APP_PASSWORD SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS RESEND_API_KEY MAIL_FROM; do
+for key in GMAIL_USER GMAIL_APP_PASSWORD SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS RESEND_API_KEY MAIL_FROM \
+           VAPID_PUBLIC_KEY NEXT_PUBLIC_VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT; do
   value="$(grep -E "^${key}=" .env.local | head -1 | cut -d= -f2- || true)"
   if [ -n "$value" ]; then set_env "$key" "$value"; fi
 done

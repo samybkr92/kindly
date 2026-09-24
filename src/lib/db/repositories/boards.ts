@@ -5,7 +5,7 @@ import {
   toPublicAchievement, toPublicBoard, toPublicPost,
   type PublicAchievement, type PublicBoard, type PublicPost,
 } from '../dto';
-import { AuthzError, assertOwner, isBlockedWith, visibleAuthorFilter } from '@/lib/auth/guards';
+import { AuthzError, assertOwner, canSeeContentOf, isBlockedWith, visibleAuthorFilter } from '@/lib/auth/guards';
 
 /**
  * Boards (Pinterest-style collections) and the achievements timeline.
@@ -19,7 +19,7 @@ export async function listBoards(
   ownerId: ObjectId,
   viewerId: ObjectId | null
 ): Promise<PublicBoard[]> {
-  if (await isBlockedWith(viewerId, ownerId)) return [];
+  if (!(await canSeeContentOf(viewerId, ownerId))) return [];
   const col = await boards();
   const docs = await col.find({ ownerId }).sort({ createdAt: -1 }).toArray();
   return docs.map(toPublicBoard);
@@ -32,7 +32,7 @@ export async function getBoard(
   const col = await boards();
   const doc = await col.findOne({ _id: boardId });
   if (!doc) return null;
-  if (await isBlockedWith(viewerId, doc.ownerId)) return null;
+  if (!(await canSeeContentOf(viewerId, doc.ownerId))) return null;
   return { board: toPublicBoard(doc), owner: doc.ownerId };
 }
 
@@ -159,7 +159,7 @@ export async function listAchievements(
   authorId: ObjectId,
   viewerId: ObjectId | null
 ): Promise<PublicAchievement[]> {
-  if (await isBlockedWith(viewerId, authorId)) return [];
+  if (!(await canSeeContentOf(viewerId, authorId))) return [];
   const col = await achievements();
   const docs = await col.find({ authorId }).sort({ date: -1, createdAt: -1 }).limit(100).toArray();
   return docs.map(toPublicAchievement);

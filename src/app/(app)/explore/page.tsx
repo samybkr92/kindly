@@ -5,6 +5,7 @@ import { searchProfiles } from '@/lib/db/repositories/profiles';
 import { Avatar, Card } from '@/components/ui/primitives';
 import { SearchIcon } from '@/components/ui/icons';
 import { ExploreClient } from './ExploreClient';
+import { getT } from '@/lib/i18n/server';
 
 import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 import { SuggestionsStrip } from '@/components/SuggestionsStrip';
@@ -44,7 +45,7 @@ export default async function ExplorePage({
 
   return (
     <>
-      <TopBar title="Search" />
+      <TopBar title={getT()('nav.search')} />
       {/* Wider than the feed: a masonry grid needs room for columns. */}
       <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
 

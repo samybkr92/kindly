@@ -1,15 +1,29 @@
 import Link from 'next/link';
 import { KindlyGlyph } from '@/components/Logo';
 import { emailConfigured } from '@/lib/auth/mailer';
+import { validSavedAccountIds } from '@/lib/auth/accounts';
+import { accountMinis } from '@/lib/db/repositories/settings';
+import { getT } from '@/lib/i18n/server';
+import { Banner } from '@/components/ui/primitives';
 import { LoginForm } from './LoginForm';
+import { SavedAccounts } from './SavedAccounts';
 
 export const metadata = { title: 'Sign in' };
+export const dynamic = 'force-dynamic';
 
-export default function LoginPage({
+/**
+ * Sign in. Accounts already signed in on this device (Settings → Add
+ * account) are listed first, one tap to continue, Instagram-style.
+ */
+export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { next?: string };
+  searchParams: { next?: string; add?: string; deleted?: string };
 }) {
+  const t = getT();
+  const adding = searchParams.add === '1';
+  const saved = await accountMinis(await validSavedAccountIds());
+
   return (
     <main className="k-enter mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 px-6 py-16">
       <Link href="/" className="flex items-center gap-2.5">
@@ -17,22 +31,39 @@ export default function LoginPage({
         <span className="font-display text-2xl font-medium tracking-tight text-ink">kindly</span>
       </Link>
 
+      {searchParams.deleted === '1' && <Banner kind="info">{t('login.deleted')}</Banner>}
+
+      {saved.length > 0 && (
+        <SavedAccounts
+          accounts={saved}
+          labels={{ title: t('login.accounts'), continue: t('login.continue'), remove: t('login.remove') }}
+        />
+      )}
+
       <div>
-        <h1 className="font-display text-2xl text-ink">Welcome back</h1>
-        <p className="mt-1 text-sm text-muted">Sign in to pick up where you left off.</p>
+        <h1 className="font-display text-2xl text-ink">{adding ? t('login.addTitle') : t('login.welcome')}</h1>
+        <p className="mt-1 text-sm text-muted">{adding ? t('login.addSub') : t('login.sub')}</p>
       </div>
 
-      <LoginForm next={searchParams.next ?? '/feed'} />
+      <LoginForm
+        next={searchParams.next ?? '/feed'}
+        labels={{
+          email: t('login.email'),
+          password: t('login.password'),
+          signIn: t('login.signIn'),
+          signingIn: t('login.signingIn'),
+        }}
+      />
 
       {emailConfigured() && (
         <Link href="/forgot" className="-mt-4 text-sm text-muted underline-offset-2 hover:text-ink hover:underline">
-          Forgot password?
+          {t('login.forgot')}
         </Link>
       )}
 
       <p className="text-sm text-muted">
-        No account yet?{' '}
-        <Link href="/signup" className="text-ink underline">Create one</Link>
+        {t('login.noAccount')}{' '}
+        <Link href="/signup" className="text-ink underline">{t('login.create')}</Link>
       </p>
     </main>
   );

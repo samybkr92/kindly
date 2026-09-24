@@ -11,25 +11,76 @@ import {
 import { fileReport } from '@/lib/db/repositories/moderation';
 import { achievementSchema, boardSchema, reportSchema } from '@/lib/validation/schemas';
 import { guarded, ok, fail, type ActionResult } from './_result';
+import {
+  approveFollowRequest, cancelFollowRequest, declineFollowRequest, followOrRequest, removeFollower,
+  type FollowState,
+} from '@/lib/db/repositories/requests';
+import { notifyFollow } from '@/lib/db/repositories/notifications';
 
 // ---------------------------------------------------------------------------
 // Follow
 // ---------------------------------------------------------------------------
 
+/**
+ * Follow, unfollow, or — for a private account — ask to follow / take the
+ * request back. Returns where things now stand.
+ */
 export async function toggleFollowAction(
   targetId: string,
-  currentlyFollowing: boolean
-): Promise<ActionResult<{ following: boolean }>> {
+  currentlyFollowing: boolean,
+  currentlyRequested = false
+): Promise<ActionResult<{ following: boolean; state: FollowState }>> {
   return guarded(async () => {
     const userId = await requireUserId();
     const id = toObjectId(targetId);
     if (!id) return fail('User not found.');
 
-    if (currentlyFollowing) await unfollowUser(userId, id);
-    else await followUser(userId, id);
+    let state: FollowState;
+    if (currentlyFollowing) {
+      await unfollowUser(userId, id);
+      state = 'none';
+    } else if (currentlyRequested) {
+      await cancelFollowRequest(userId, id);
+      state = 'none';
+    } else {
+      state = await followOrRequest(userId, id);
+      notifyFollow(userId, id, state === 'requested');
+    }
 
     revalidatePath('/feed');
-    return ok({ following: !currentlyFollowing });
+    return ok({ following: state === 'following', state });
+  });
+}
+
+export async function approveFollowRequestAction(fromId: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const id = toObjectId(fromId);
+    if (!id) return fail('Request not found.');
+    await approveFollowRequest(userId, id);
+    revalidatePath('/activity');
+    return ok();
+  });
+}
+
+export async function declineFollowRequestAction(fromId: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const id = toObjectId(fromId);
+    if (!id) return fail('Request not found.');
+    await declineFollowRequest(userId, id);
+    revalidatePath('/activity');
+    return ok();
+  });
+}
+
+export async function removeFollowerAction(followerId: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const id = toObjectId(followerId);
+    if (!id) return fail('User not found.');
+    await removeFollower(userId, id);
+    return ok();
   });
 }
 

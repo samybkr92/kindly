@@ -2,7 +2,7 @@ import 'server-only';
 import type { Collection } from 'mongodb';
 import { getDb } from './client';
 import type {
-  AchievementDoc, BlockDoc, BoardDoc, BoardPostDoc, CommentDoc, ConversationDoc, EmailTokenDoc, FollowDoc, LikeDoc, MessageDoc, PostDoc, ProfileDoc, RateLimitDoc, ReportDoc, RepostDoc, StoryDoc, UserDoc, CallSignalDoc, UploadChunkDoc, KindWordDoc
+  AchievementDoc, BlockDoc, BoardDoc, BoardPostDoc, CommentDoc, ConversationDoc, EmailTokenDoc, FollowDoc, LikeDoc, MessageDoc, PostDoc, ProfileDoc, RateLimitDoc, ReportDoc, RepostDoc, StoryDoc, UserDoc, CallSignalDoc, UploadChunkDoc, KindWordDoc, FollowRequestDoc, PushSubscriptionDoc, FeedbackDoc
 } from './types';
 
 export { COLLECTIONS } from './names';
@@ -27,6 +27,9 @@ export const messages      = () => col<MessageDoc>(COLLECTIONS.messages);
 export const reports       = () => col<ReportDoc>(COLLECTIONS.reports);
 export const blocks        = () => col<BlockDoc>(COLLECTIONS.blocks);
 export const kindWords     = () => col<KindWordDoc>(COLLECTIONS.kindWords);
+export const followRequests = () => col<FollowRequestDoc>(COLLECTIONS.followRequests);
+export const pushSubscriptions = () => col<PushSubscriptionDoc>(COLLECTIONS.pushSubscriptions);
+export const feedback      = () => col<FeedbackDoc>(COLLECTIONS.feedback);
 export const users         = () => col<UserDoc>(COLLECTIONS.users);
 export const emailTokens   = () => col<EmailTokenDoc>(COLLECTIONS.emailTokens);
 export const rateLimits    = () => col<RateLimitDoc>(COLLECTIONS.rateLimits);

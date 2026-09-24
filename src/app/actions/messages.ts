@@ -12,6 +12,8 @@ import { resolveMessageMedia } from '@/lib/media/storage';
 import { CALL_MEDIA, CALL_STATUS, LIMITS, VIBE_IDS, messageSchema } from '@/lib/validation/schemas';
 import { VIBES } from '@/lib/chat/vibes';
 import { guarded, ok, fail, type ActionResult } from './_result';
+import { notifyMessage } from '@/lib/db/repositories/notifications';
+import { canMessage } from '@/lib/db/repositories/settings';
 
 export async function startConversationAction(
   otherUserId: string
@@ -20,6 +22,9 @@ export async function startConversationAction(
     const userId = await requireUserId();
     const other = toObjectId(otherUserId);
     if (!other) return fail('User not found.');
+    if (!(await canMessage(userId, other))) {
+      return fail('They only get messages from people they follow.');
+    }
 
     const conversationId = await startConversation(userId, other);
     revalidatePath('/messages');
@@ -60,6 +65,11 @@ export async function sendMessageAction(
     });
 
     revalidatePath('/messages');
+    notifyMessage(
+      userId,
+      convId,
+      message.content ?? (message.mediaType === 'video' ? 'Sent a video' : 'Sent a photo')
+    );
     return ok(message);
   });
 }
@@ -88,6 +98,7 @@ export async function replyToStoryAction(
     if (!id) return fail('That story has ended.');
     if (!parsed.success) return fail(parsed.error.errors[0].message);
     const { conversationId } = await sendStoryReply(userId, id, parsed.data);
+    notifyMessage(userId, toObjectId(conversationId)!, `Replied to your story: ${parsed.data}`);
     revalidatePath('/messages');
     return ok({ conversationId });
   });

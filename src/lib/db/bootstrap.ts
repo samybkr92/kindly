@@ -4,6 +4,7 @@ import {
   ABOUT_LIMITS, CURRENTLY_KINDS, FAVORITE_KINDS, HOBBY_LEVELS, LANGUAGE_LEVELS, LEGACY_THEMES,
   PLACE_KINDS, POST_MEDIA_MAX, THEME_PRESETS, VIBE_IDS, CALL_MEDIA, CALL_STATUS, CALL_SIGNALS,
   KIND_WORD_MAX, KIND_WORD_STATUS, NOTE_MAX, OPEN_TO, OPEN_TO_MAX, PINNED_MAX,
+  COMMENT_PERMISSION, FEEDBACK_KINDS, FEEDBACK_MAX, LOCALES, MESSAGE_PERMISSION, NOTIFY_KINDS,
 } from '../validation/schemas';
 
 /**
@@ -25,6 +26,7 @@ export const INDEXES: Record<string, IndexDef[]> = {
     { keys: { usernameLower: 1 }, options: { unique: true, name: 'username_unique' } },
     { keys: { tags: 1 }, options: { name: 'tags' } },
     { keys: { openTo: 1 }, options: { name: 'open_to', sparse: true } },
+    { keys: { isPrivate: 1 }, options: { name: 'private', sparse: true } },
   ],
   [COLLECTIONS.achievements]: [
     { keys: { authorId: 1, date: -1 }, options: { name: 'by_author_date' } },
@@ -109,6 +111,17 @@ export const INDEXES: Record<string, IndexDef[]> = {
     { keys: { toId: 1, status: 1, updatedAt: -1 }, options: { name: 'for_profile' } },
     { keys: { fromId: 1 }, options: { name: 'by_writer' } },
   ],
+  [COLLECTIONS.followRequests]: [
+    { keys: { fromId: 1, toId: 1 }, options: { unique: true, name: 'pair_unique' } },
+    { keys: { toId: 1, createdAt: -1 }, options: { name: 'inbox' } },
+  ],
+  [COLLECTIONS.pushSubscriptions]: [
+    { keys: { endpoint: 1 }, options: { unique: true, name: 'endpoint_unique' } },
+    { keys: { userId: 1 }, options: { name: 'by_user' } },
+  ],
+  [COLLECTIONS.feedback]: [
+    { keys: { createdAt: -1 }, options: { name: 'newest' } },
+  ],
   [COLLECTIONS.uploadChunks]: [
     { keys: { uploadId: 1, ownerId: 1, index: 1 }, options: { unique: true, name: 'chunk_unique' } },
     { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
@@ -175,6 +188,21 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       openTo: list(OPEN_TO_MAX, { enum: [...OPEN_TO] }),
       note: entry(['text', 'expiresAt'], { text: text(NOTE_MAX), expiresAt: date }),
       pinnedPostIds: list(PINNED_MAX, objectId),
+      isPrivate: { bsonType: 'bool' },
+      prefs: {
+        bsonType: 'object',
+        properties: {
+          messages: { enum: [...MESSAGE_PERMISSION] },
+          comments: { enum: [...COMMENT_PERMISSION] },
+          notify: {
+            bsonType: 'object',
+            additionalProperties: false,
+            properties: Object.fromEntries(NOTIFY_KINDS.map((k) => [k, { bsonType: 'bool' }])),
+          },
+          notifyPausedUntil: date,
+          locale: { enum: [...LOCALES] },
+        },
+      },
       isAdmin: { bsonType: 'bool' },
       followerCount: { bsonType: 'int', minimum: 0 },
       followingCount: { bsonType: 'int', minimum: 0 },
@@ -314,6 +342,32 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       text: text(KIND_WORD_MAX),
       status: { enum: [...KIND_WORD_STATUS] },
       createdAt: date, updatedAt: date,
+    },
+  },
+  [COLLECTIONS.followRequests]: {
+    bsonType: 'object',
+    required: ['fromId', 'toId', 'createdAt'],
+    properties: { fromId: objectId, toId: objectId, createdAt: date },
+  },
+  [COLLECTIONS.pushSubscriptions]: {
+    bsonType: 'object',
+    required: ['userId', 'endpoint', 'keys', 'createdAt'],
+    properties: {
+      userId: objectId,
+      endpoint: { bsonType: 'string', pattern: '^https://', maxLength: 1000 },
+      keys: entry(['p256dh', 'auth'], { p256dh: text(200), auth: text(100) }),
+      createdAt: date,
+    },
+  },
+  [COLLECTIONS.feedback]: {
+    bsonType: 'object',
+    required: ['userId', 'kind', 'message', 'createdAt'],
+    properties: {
+      userId: objectId,
+      kind: { enum: [...FEEDBACK_KINDS] },
+      message: text(FEEDBACK_MAX),
+      userAgent: { bsonType: 'string', maxLength: 400 },
+      createdAt: date,
     },
   },
   [COLLECTIONS.callSignals]: {

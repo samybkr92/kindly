@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui/primitives';
 import { SearchIcon } from '@/components/ui/icons';
 import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 import { NotesRail, type NoteItem } from './NotesRail';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * The inbox. On phones it is the Messages page; from md up it stays on the
@@ -24,6 +25,7 @@ export function InboxList({
   me: ProfileMini;
   notes: NoteItem[];
 }) {
+  const t = useT();
   const activeId = useSelectedLayoutSegment();
   const [list, setList] = useState(initial);
   const [q, setQ] = useState('');
@@ -65,7 +67,7 @@ export function InboxList({
 
   return (
     <div className={`${activeId ? 'hidden md:flex' : 'flex'} min-h-0 w-full flex-col md:h-full`}>
-      <TopBar title="Inbox">
+      <TopBar title={t('nav.inbox')}>
         {list.length > 3 && (
           <label className="relative mt-3 block">
             <SearchIcon size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />

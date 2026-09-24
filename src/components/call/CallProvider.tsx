@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { logCallAction } from '@/app/actions/messages';
+import { readPrefs } from '@/lib/client/prefs';
 import { Avatar } from '@/components/ui/primitives';
 import { CameraOffIcon, MicIcon, MicOffIcon, PhoneIcon, VideoIcon } from '@/components/ui/icons';
 
@@ -252,7 +253,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           phase: 'incoming', callId: s.callId, conversationId: s.conversationId, peer: s.from,
           media: s.media, role: 'callee', startedAt: null, note: null, muted: false, cameraOff: false,
         });
-        navigator.vibrate?.([300, 200, 300, 200, 300]);
+        if (readPrefs().vibrate) navigator.vibrate?.([300, 200, 300, 200, 300]);
         ringTimer.current = setTimeout(() => {
           if (callRef.current?.callId === s.callId && callRef.current.phase === 'incoming') update(null);
         }, RING_MS);
@@ -372,7 +373,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
 function useTone(kind: 'ring' | 'ringback' | null) {
   useEffect(() => {
-    if (!kind) return;
+    // Settings → Sound can silence the ringtone on this device.
+    if (!kind || (kind === 'ring' && !readPrefs().ringtone)) return;
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     const ctx = new Ctor();

@@ -1,12 +1,12 @@
 import 'server-only';
 import { ObjectId } from 'mongodb';
-import { comments, likes, posts, profiles, reposts } from '../collections';
+import { comments, follows, likes, posts, profiles, reposts } from '../collections';
 import {
   decodeCursor, encodeCursor, toPublicComment, toPublicPost,
   type Page, type PublicComment, type PublicPost,
 } from '../dto';
 import {
-  AuthzError, assertNotBlockedWith, assertOwner, blockedIdsFor, visibleAuthorFilter,
+  AuthzError, assertCanSeeAuthor, assertOwner, blockedIdsFor, privateHiddenFor, visibleAuthorFilter,
 } from '@/lib/auth/guards';
 import type { MediaItem, PostDoc, ProfileDoc } from '../types';
 
@@ -20,7 +20,7 @@ import type { MediaItem, PostDoc, ProfileDoc } from '../types';
 
 const MAX_PAGE = 30;
 
-async function hydrate(
+export async function hydrate(
   docs: PostDoc[],
   viewerId: ObjectId | null,
   repostedByMap: Map<string, ProfileDoc> = new Map()
@@ -119,10 +119,13 @@ export async function getFeed(
   const page = merged.slice(0, size);
   const hasMore = merged.length > size;
 
+  // Hidden = blocked, plus private accounts the viewer doesn't follow: a
+  // repost must not carry a private post to people who can't see it.
+  const hidden = [...blocked, ...(await privateHiddenFor(viewerId))];
   const docs = await pCol
     .find({
       _id: { $in: page.map((e) => e.postId) },
-      ...(blocked.length ? { authorId: { $nin: blocked } } : {}),
+      ...(hidden.length ? { authorId: { $nin: hidden } } : {}),
     })
     .toArray();
   const docById = new Map(docs.map((d) => [d._id.toHexString(), d]));
@@ -334,7 +337,7 @@ export async function toggleLike(
   const [lCol, pCol] = await Promise.all([likes(), posts()]);
   const post = await pCol.findOne({ _id: postId });
   if (!post) throw new AuthzError('Post not found.', 404);
-  await assertNotBlockedWith(viewerId, post.authorId);
+  await assertCanSeeAuthor(viewerId, post.authorId);
 
   const existing = await lCol.findOne({ userId: viewerId, postId });
 
@@ -365,7 +368,7 @@ export async function toggleRepost(
   const [rCol, pCol] = await Promise.all([reposts(), posts()]);
   const post = await pCol.findOne({ _id: postId });
   if (!post) throw new AuthzError('Post not found.', 404);
-  await assertNotBlockedWith(viewerId, post.authorId);
+  await assertCanSeeAuthor(viewerId, post.authorId);
 
   const existing = await rCol.findOne({ userId: viewerId, postId });
 
@@ -430,7 +433,20 @@ export async function addComment(
   const [cCol, pCol] = await Promise.all([comments(), posts()]);
   const post = await pCol.findOne({ _id: postId });
   if (!post) throw new AuthzError('Post not found.', 404);
-  await assertNotBlockedWith(viewerId, post.authorId);
+  await assertCanSeeAuthor(viewerId, post.authorId);
+
+  // The author's "who can comment" setting.
+  if (!post.authorId.equals(viewerId)) {
+    const profCol = await profiles();
+    const author = await profCol.findOne({ _id: post.authorId }, { projection: { prefs: 1 } });
+    const rule = author?.prefs?.comments ?? 'everyone';
+    if (rule === 'off') throw new AuthzError('Comments are turned off for this post.', 403);
+    if (rule === 'followers') {
+      const fCol = await follows();
+      const edge = await fCol.findOne({ followerId: viewerId, followingId: post.authorId }, { projection: { _id: 1 } });
+      if (!edge) throw new AuthzError('Only their followers can comment.', 403);
+    }
+  }
 
   const id = new ObjectId();
   await cCol.insertOne({

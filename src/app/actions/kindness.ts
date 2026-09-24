@@ -11,6 +11,7 @@ import {
 import { setNote, setOpenTo, togglePin } from '@/lib/db/repositories/profile-extras';
 import { KIND_WORD_MAX, NOTE_MAX, OPEN_TO, OPEN_TO_MAX } from '@/lib/validation/schemas';
 import { guarded, ok, fail, type ActionResult } from './_result';
+import { notifyKindWord } from '@/lib/db/repositories/notifications';
 
 /**
  * Kind words, Open to, notes and pins — the personal layer of a profile.
@@ -46,6 +47,7 @@ export async function writeKindWordAction(toId: string, text: string): Promise<A
     if (!to) return fail('Profile not found.');
     if (!parsed.success) return fail(parsed.error.errors[0].message);
     await writeKindWord(userId, to, parsed.data);
+    notifyKindWord(userId, to);
     return ok();
   });
 }

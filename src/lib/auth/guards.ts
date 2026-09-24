@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { ObjectId } from 'mongodb';
-import { blocks, conversations, profiles } from '@/lib/db/collections';
+import { blocks, conversations, follows, profiles } from '@/lib/db/collections';
 import { getSessionUserId } from './session';
 
 /**
@@ -15,6 +15,7 @@ import { getSessionUserId } from './session';
  *
  * The rules, unchanged in intent from the reviewed policy set:
  *   - profiles/posts/stories/boards/achievements/comments: public, minus blocks
+ *     — and minus a PRIVATE account's content for anyone who doesn't follow it
  *   - likes/reposts: PUBLIC, counts included
  *   - follows: public, minus blocks
  *   - conversations/messages: participants only
@@ -83,7 +84,46 @@ export async function visibleAuthorFilter(
   field = 'authorId'
 ): Promise<Record<string, unknown>> {
   const blocked = await blockedIdsFor(viewerId);
-  return blocked.length ? { [field]: { $nin: blocked } } : {};
+  // Profiles themselves (field '_id') stay findable when private, the way
+  // Instagram shows a private account's name and photo; their CONTENT is
+  // what a non-follower cannot see.
+  const hidden = field === '_id' ? blocked : [...blocked, ...(await privateHiddenFor(viewerId))];
+  return hidden.length ? { [field]: { $nin: hidden } } : {};
+}
+
+/**
+ * Private accounts whose content the viewer may not see: every private
+ * account except their own and the ones they follow (an approved follow is
+ * the only way in). Memoised per request, like blockedIdsFor.
+ */
+export const privateHiddenFor = cache(async (viewerId: ObjectId | null): Promise<ObjectId[]> => {
+  const pCol = await profiles();
+  const priv = await pCol.find({ isPrivate: true }).project<{ _id: ObjectId }>({ _id: 1 }).toArray();
+  if (!priv.length) return [];
+  if (!viewerId) return priv.map((p) => p._id);
+  const fCol = await follows();
+  const followed = await fCol
+    .find({ followerId: viewerId, followingId: { $in: priv.map((p) => p._id) } })
+    .project<{ followingId: ObjectId }>({ followingId: 1 })
+    .toArray();
+  const allowed = new Set([viewerId.toHexString(), ...followed.map((f) => f.followingId.toHexString())]);
+  return priv.map((p) => p._id).filter((id) => !allowed.has(id.toHexString()));
+});
+
+/** Whether the viewer may see someone's content: not blocked, and not a private account they don't follow. */
+export async function canSeeContentOf(viewerId: ObjectId | null, ownerId: ObjectId): Promise<boolean> {
+  if (await isBlockedWith(viewerId, ownerId)) return false;
+  const hidden = await privateHiddenFor(viewerId);
+  return !hidden.some((h) => h.equals(ownerId));
+}
+
+/** Refuses touching someone's content (like, repost, comment, save) that the viewer cannot see. */
+export async function assertCanSeeAuthor(viewerId: ObjectId, authorId: ObjectId): Promise<void> {
+  await assertNotBlockedWith(viewerId, authorId);
+  const hidden = await privateHiddenFor(viewerId);
+  if (hidden.some((h) => h.equals(authorId))) {
+    throw new AuthzError('This account is private.', 403);
+  }
 }
 
 /** True when the viewer and `target` are blocked in either direction. */

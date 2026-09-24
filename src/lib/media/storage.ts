@@ -236,6 +236,20 @@ export async function takeChunks(ownerId: ObjectId, uploadId: string, total: num
   return Buffer.concat(rows.map((r) => Buffer.from(r.data.buffer)));
 }
 
+/** Every file one person uploaded (account deletion). Returns how many. */
+export async function deleteAllMediaOf(ownerId: string): Promise<number> {
+  const gfs = await bucket();
+  const files = await gfs.find({ 'metadata.ownerId': ownerId }).project({ _id: 1 }).toArray();
+  for (const f of files) {
+    try {
+      await gfs.delete(f._id);
+    } catch {
+      /* Already gone. */
+    }
+  }
+  return files.length;
+}
+
 /** Extracts an id from a /api/media/<id> url, for deletes. */
 export function mediaIdFromUrl(url: string): ObjectId | null {
   const m = /^\/api\/media\/([0-9a-fA-F]{24})$/.exec(url);

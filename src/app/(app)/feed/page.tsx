@@ -10,6 +10,7 @@ import { ActivityLink } from '@/components/ActivityLink';
 import { FeedAside } from '@/components/FeedAside';
 import { hasUnseenActivity } from '@/lib/db/repositories/activity';
 import { FeedClient } from './FeedClient';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata = { title: 'Feed' };
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ export default async function FeedPage() {
 
   return (
     <>
-      <TopBar brand title="Home" action={<ActivityLink unseen={unseen} />} />
+      <TopBar brand title={getT()('nav.home')} action={<ActivityLink unseen={unseen} />} />
       {/* Feed column, plus a side column of suggestions and trends once the
           screen is wide enough to hold both. */}
       <div className={`relative ${PAGE_COLUMN}`}>

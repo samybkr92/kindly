@@ -167,7 +167,7 @@ async function main() {
   const CONTENT = [
     'profiles', 'achievements', 'posts', 'stories', 'boards', 'boardPosts',
     'follows', 'likes', 'reposts', 'comments', 'conversations', 'messages',
-    'reports', 'blocks', 'kindWords',
+    'reports', 'blocks', 'kindWords', 'followRequests',
   ];
   const ALLOWED = ['src/lib/db/', 'src/lib/auth/guards.ts'];
 

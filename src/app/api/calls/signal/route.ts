@@ -5,6 +5,7 @@ import { getSessionUserId } from '@/lib/auth/session';
 import { consumeRateLimit } from '@/lib/auth/rate-limit';
 import { sendSignal } from '@/lib/db/repositories/calls';
 import { CALL_MEDIA, CALL_SIGNALS } from '@/lib/validation/schemas';
+import { notifyCall } from '@/lib/db/repositories/notifications';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,7 +28,9 @@ export async function POST(req: Request) {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Invalid signal.' }, { status: 400 });
 
-    await sendSignal(userId, { ...parsed.data, conversationId: new ObjectId(parsed.data.conversationId) });
+    const conversationId = new ObjectId(parsed.data.conversationId);
+    await sendSignal(userId, { ...parsed.data, conversationId });
+    if (parsed.data.kind === 'ring') notifyCall(userId, conversationId, parsed.data.media);
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err && typeof err === 'object' && 'status' in err) {

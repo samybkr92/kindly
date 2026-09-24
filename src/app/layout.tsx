@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import localFont from 'next/font/local';
 import { PWARegister } from '@/components/PWARegister';
+import { PREFS_SCRIPT } from '@/lib/client/prefs';
 import './globals.css';
+import './extras.css';
 
 /**
  * Typography: Plus Jakarta Sans, one family throughout.
@@ -84,7 +86,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" className={`${sans.variable} ${figures.variable}`}>
+    // The head script sets text size, motion, contrast and language on <html>
+    // before anything paints, so React finds attributes it did not render.
+    <html lang="en" data-theme="dark" className={`${sans.variable} ${figures.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         {children}
         <PWARegister />

@@ -1,4 +1,6 @@
-import type { CallSignalKind, KindWordStatus, OpenTo, VibeId } from '../validation/schemas';
+import type {
+  CallSignalKind, CommentPermission, FeedbackKind, KindWordStatus, Locale, MessagePermission, NotifyKind, OpenTo, VibeId,
+} from '../validation/schemas';
 import type { ObjectId } from 'mongodb';
 
 /**
@@ -80,6 +82,43 @@ export interface ProfileDoc {
   note?: { text: string; expiresAt: Date };
   /** Up to three posts pinned to the top of their profile. */
   pinnedPostIds?: ObjectId[];
+  /** Private: only approved followers see posts, stories, boards and kind words. */
+  isPrivate?: boolean;
+  /** The owner's own settings. Never part of a public profile. */
+  prefs?: {
+    messages?: MessagePermission;
+    comments?: CommentPermission;
+    notify?: Partial<Record<NotifyKind, boolean>>;
+    notifyPausedUntil?: Date;
+    locale?: Locale;
+  };
+}
+
+/** Someone asked to follow a private account; it becomes a follow when approved. */
+export interface FollowRequestDoc {
+  _id: ObjectId;
+  fromId: ObjectId;
+  toId: ObjectId;
+  createdAt: Date;
+}
+
+/** One device's Web Push subscription. */
+export interface PushSubscriptionDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  createdAt: Date;
+}
+
+/** "Report a problem" / "Send an idea", from Settings → Support. */
+export interface FeedbackDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  kind: FeedbackKind;
+  message: string;
+  userAgent?: string;
+  createdAt: Date;
 }
 
 /** A kind word one person wrote for another; shown once the recipient approves it. */

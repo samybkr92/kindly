@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb';
 import { follows, kindWords, profiles } from '../collections';
 import { toProfileMini, type PublicKindWord } from '../dto';
 import type { KindWordDoc } from '../types';
-import { AuthzError, assertNotBlockedWith, blockedIdsFor } from '@/lib/auth/guards';
+import { AuthzError, assertNotBlockedWith, blockedIdsFor, canSeeContentOf } from '@/lib/auth/guards';
 import type { KindWordStatus } from '@/lib/validation/schemas';
 
 /**
@@ -62,6 +62,8 @@ export async function writeKindWord(fromId: ObjectId, toId: ObjectId, text: stri
  */
 export async function listKindWords(toId: ObjectId, viewerId: ObjectId | null): Promise<PublicKindWord[]> {
   const isOwner = Boolean(viewerId?.equals(toId));
+  // A private account's kind words are for its followers, like its posts.
+  if (!isOwner && !(await canSeeContentOf(viewerId, toId))) return [];
   const [col, pCol] = await Promise.all([kindWords(), profiles()]);
   const hidden = [
     ...(viewerId ? await blockedIdsFor(viewerId) : []),

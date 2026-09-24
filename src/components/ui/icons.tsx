@@ -10,14 +10,14 @@
  * colour entirely — which is why they looked out of place.
  */
 
-type IconProps = {
+export type IconProps = {
   size?: number;
   className?: string;
   /** Fill the shape, for active states like a liked heart. */
   filled?: boolean;
 };
 
-function Svg({
+export function Svg({
   size = 22,
   className,
   children,
