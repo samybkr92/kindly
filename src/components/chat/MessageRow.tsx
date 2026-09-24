@@ -195,6 +195,22 @@ export function MessageRow({
             onMenu(m);
           }}
         >
+          {m.story && (
+            <div className={`mb-1 flex flex-col gap-1 ${mine ? 'items-end' : 'items-start'}`}>
+              <span className="text-[11.5px] font-medium" style={{ color: vibe.meta }}>
+                {mine ? 'You replied to their story' : 'Replied to your story'}
+              </span>
+              <div className="h-[168px] w-[96px] overflow-hidden rounded-2xl bg-black/20 opacity-90">
+                {m.story.mediaType === 'video' ? (
+                  <video src={`${m.story.mediaUrl}#t=0.1`} preload="metadata" muted playsInline className="h-full w-full object-cover" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.story.mediaUrl} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                )}
+              </div>
+            </div>
+          )}
+
           {m.mediaUrl && (
             <div
               role="button"

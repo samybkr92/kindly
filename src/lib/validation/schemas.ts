@@ -44,6 +44,26 @@ export const VIBE_IDS = [
 ] as const;
 export type VibeId = (typeof VIBE_IDS)[number];
 
+/**
+ * "Open to": what someone would love to be asked about. LinkedIn's "open to
+ * work", pointed at a life instead of a career.
+ */
+export const OPEN_TO = [
+  'coffee', 'collabs', 'language', 'teaching', 'learning',
+  'jams', 'study', 'friends', 'commissions', 'meetups',
+] as const;
+export type OpenTo = (typeof OPEN_TO)[number];
+export const OPEN_TO_MAX = 5;
+
+/** Kind words: short notes friends leave on each other's profiles. */
+export const KIND_WORD_MAX = 280;
+export const KIND_WORD_STATUS = ['pending', 'shown', 'hidden'] as const;
+export type KindWordStatus = (typeof KIND_WORD_STATUS)[number];
+
+/** Notes: a one-line thought shown over your photo in the inbox for a day. */
+export const NOTE_MAX = 60;
+export const PINNED_MAX = 3;
+
 export const CALL_MEDIA = ['audio', 'video'] as const;
 export const CALL_STATUS = ['missed', 'declined', 'ended'] as const;
 // `typing` rides the same live channel: it is ephemeral, per-conversation and

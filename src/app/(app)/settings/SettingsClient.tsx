@@ -13,6 +13,7 @@ import { signOutAction } from '@/app/actions/auth';
 import { LIMITS, type ThemePreset } from '@/lib/validation/schemas';
 import { ThemePicker } from '@/components/ThemePicker';
 import { ProfilePhotos } from '@/components/media/ProfilePhotos';
+import { OpenToPicker } from '@/components/OpenToPicker';
 import { AboutEditor } from '@/components/about/AboutEditor';
 import { Segmented } from '@/components/ui/Segmented';
 import { paintShell } from '@/components/ModeSwitch';
@@ -102,6 +103,10 @@ function ProfileTab({ profile }: { profile: PublicProfile }) {
         displayName={profile.displayName}
         onSave={(field, url) => setProfileMediaAction(field, url)}
       />
+
+      <section className="k-card p-4 sm:p-5">
+        <OpenToPicker initial={profile.openTo} />
+      </section>
 
       <form action={formAction} className="flex flex-col gap-5">
         <Field

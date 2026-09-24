@@ -181,7 +181,10 @@ export async function getExploreFeed(
   };
 }
 
-/** A profile's own grid. */
+/**
+ * A profile's own grid. Pinned posts lead the first page, in the order they
+ * were pinned; the chronological rest never repeats them.
+ */
 export async function getUserPosts(
   authorId: ObjectId,
   viewerId: ObjectId | null,
@@ -189,27 +192,86 @@ export async function getUserPosts(
   limit = 18
 ): Promise<Page<PublicPost>> {
   const size = Math.min(limit, MAX_PAGE);
-  const col = await posts();
+  const [col, pCol] = await Promise.all([posts(), profiles()]);
   const after = cursor ? decodeCursor(cursor) : null;
+  const visible = await visibleAuthorFilter(viewerId);
+  const author = await pCol.findOne({ _id: authorId }, { projection: { pinnedPostIds: 1 } });
+  const pinnedIds = author?.pinnedPostIds ?? [];
 
+  // $and, never a spread: the block filter is itself on authorId, and
+  // spreading it after `authorId` would REPLACE the author constraint — a
+  // viewer with any block would see everyone's posts on this grid.
   const docs = await col
     .find({
-      authorId,
-      ...(await visibleAuthorFilter(viewerId)),
-      ...(after
-        ? { $or: [{ createdAt: { $lt: after.date } }, { createdAt: after.date, _id: { $lt: after.id } }] }
-        : {}),
+      $and: [
+        { authorId },
+        visible,
+        pinnedIds.length ? { _id: { $nin: pinnedIds } } : {},
+        after
+          ? { $or: [{ createdAt: { $lt: after.date } }, { createdAt: after.date, _id: { $lt: after.id } }] }
+          : {},
+      ],
     })
     .sort({ createdAt: -1, _id: -1 })
     .limit(size + 1)
     .toArray();
 
+  let pinned: PostDoc[] = [];
+  if (!after && pinnedIds.length) {
+    const found = await col.find({ $and: [{ _id: { $in: pinnedIds }, authorId }, visible] }).toArray();
+    const byId = new Map(found.map((d) => [d._id.toHexString(), d]));
+    pinned = pinnedIds.flatMap((id) => byId.get(id.toHexString()) ?? []);
+  }
+
   const page = docs.slice(0, size);
   const last = page.at(-1);
   return {
-    items: await hydrate(page, viewerId),
+    items: await hydrate([...pinned, ...page], viewerId),
     nextCursor: docs.length > size && last ? encodeCursor(last.createdAt, last._id) : null,
   };
+}
+
+/**
+ * "More like this", Pinterest's way: other posts that share this one's tags,
+ * the ones sharing the most first, newest breaking ties. Falls back to the
+ * author's other posts when a post has no tags. Block-filtered.
+ */
+export async function relatedPosts(
+  postId: ObjectId,
+  viewerId: ObjectId | null,
+  limit = 12
+): Promise<PublicPost[]> {
+  const col = await posts();
+  const post = await col.findOne({ _id: postId }, { projection: { tags: 1, authorId: 1 } });
+  if (!post) return [];
+  const visible = await visibleAuthorFilter(viewerId);
+
+  let docs: PostDoc[];
+  if (post.tags.length) {
+    const candidates = await col
+      .find({ _id: { $ne: postId }, tags: { $in: post.tags }, ...visible })
+      .sort({ createdAt: -1 })
+      .limit(80)
+      .toArray();
+    const want = new Set(post.tags);
+    docs = candidates
+      .map((d) => ({ d, overlap: d.tags.filter((t) => want.has(t)).length }))
+      .sort((a, b) => b.overlap - a.overlap || b.d.createdAt.getTime() - a.d.createdAt.getTime())
+      .slice(0, limit)
+      .map((x) => x.d);
+  } else {
+    docs = [];
+  }
+  if (docs.length < limit) {
+    const have = new Set([postId.toHexString(), ...docs.map((d) => d._id.toHexString())]);
+    const more = await col
+      .find({ $and: [{ authorId: post.authorId, _id: { $ne: postId } }, visible] })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .toArray();
+    docs = [...docs, ...more.filter((d) => !have.has(d._id.toHexString()))].slice(0, limit);
+  }
+  return hydrate(docs, viewerId);
 }
 
 export async function createPost(
@@ -257,6 +319,7 @@ export async function deletePost(postId: ObjectId, viewerId: ObjectId): Promise<
   await col.deleteOne({ _id: postId });
   await Promise.all([
     pCol.updateOne({ _id: doc.authorId, postCount: { $gt: 0 } }, { $inc: { postCount: -1 } }),
+    pCol.updateOne({ _id: doc.authorId }, { $pull: { pinnedPostIds: postId } }),
     lCol.deleteMany({ postId }),
     rCol.deleteMany({ postId }),
     cCol.deleteMany({ postId }),

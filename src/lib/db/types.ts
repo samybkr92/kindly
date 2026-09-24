@@ -1,4 +1,4 @@
-import type { CallSignalKind, VibeId } from '../validation/schemas';
+import type { CallSignalKind, KindWordStatus, OpenTo, VibeId } from '../validation/schemas';
 import type { ObjectId } from 'mongodb';
 
 /**
@@ -74,6 +74,23 @@ export interface ProfileDoc {
   updatedAt: Date;
   /** When the owner last opened Activity; drives the unread dot. */
   activitySeenAt?: Date;
+  /** What they'd love to be asked about ("Open to"). */
+  openTo?: OpenTo[];
+  /** A one-line note shown over their photo in the inbox until it expires. */
+  note?: { text: string; expiresAt: Date };
+  /** Up to three posts pinned to the top of their profile. */
+  pinnedPostIds?: ObjectId[];
+}
+
+/** A kind word one person wrote for another; shown once the recipient approves it. */
+export interface KindWordDoc {
+  _id: ObjectId;
+  toId: ObjectId;
+  fromId: ObjectId;
+  text: string;
+  status: KindWordStatus;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface AchievementDoc {
@@ -204,6 +221,8 @@ export interface MessageDoc {
   unsentAt?: Date;
   /** Who double-tapped it with a heart (at most the two participants). */
   hearts?: ObjectId[];
+  /** A reply to a story: which one, so the thread can show it. */
+  story?: { storyId: ObjectId; authorId: ObjectId; mediaUrl: string; mediaType: MediaType };
 }
 
 /**

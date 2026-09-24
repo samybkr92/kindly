@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { StoryRing } from '@/lib/db/repositories/stories';
 import type { ProfileMini } from '@/lib/db/dto';
 import { createStoryAction } from '@/app/actions/posts';
+import { replyToStoryAction } from '@/app/actions/messages';
 import { uploadMedia, UploadError } from '@/lib/media/upload-client';
 import { ASPECTS, type EditState } from '@/lib/media/image-edit';
 import { ImageEditor } from './media/ImageEditor';
@@ -145,7 +146,13 @@ export function StoryRail({ rings, viewer }: { rings: StoryRing[]; viewer: Profi
       )}
 
       {open && (
-        <StoryViewer ring={open} index={index} setIndex={setIndex} onClose={() => setOpen(null)} />
+        <StoryViewer
+          ring={open}
+          index={index}
+          setIndex={setIndex}
+          canReply={open.author.id !== viewer.id}
+          onClose={() => setOpen(null)}
+        />
       )}
     </>
   );
@@ -295,11 +302,13 @@ function StoryViewer({
   ring,
   index,
   setIndex,
+  canReply,
   onClose,
 }: {
   ring: StoryRing;
   index: number;
   setIndex: (fn: (i: number) => number) => void;
+  canReply: boolean;
   onClose: () => void;
 }) {
   const story = ring.stories[index];
@@ -307,6 +316,8 @@ function StoryViewer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Typing a reply: arrows move the caret, not the story.
+      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight') {
         if (index >= last) onClose();
@@ -371,6 +382,84 @@ function StoryViewer({
           onClick={() => (index >= last ? onClose() : setIndex((i) => i + 1))}
         />
       </div>
+
+      {canReply && story && (
+        <StoryReply key={story.id} storyId={story.id} name={ring.author.displayName.split(/\s+/)[0]} />
+      )}
+    </div>
+  );
+}
+
+const REACTIONS = ['❤️', '😂', '😮', '😢', '👏', '🔥'];
+
+/** Reply or react to a story; it arrives in your thread with its author. */
+function StoryReply({ storyId, name }: { storyId: string; name: string }) {
+  const [text, setText] = useState('');
+  const [sent, setSent] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  async function send(value: string) {
+    const v = value.trim();
+    if (!v || sending) return;
+    setSending(true);
+    const res = await replyToStoryAction(storyId, v);
+    setSending(false);
+    if (res.ok) {
+      setText('');
+      setSent(`Sent to ${name}`);
+    } else {
+      setSent(res.error);
+    }
+    setTimeout(() => setSent(null), 1800);
+  }
+
+  return (
+    <div className="relative mx-auto w-full max-w-md px-3 pb-3 pt-2">
+      {sent && (
+        <p role="status" className="k-enter absolute -top-9 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3.5 py-1.5 text-[13px] font-semibold text-white backdrop-blur">
+          {sent}
+        </p>
+      )}
+      {!text && (
+        <div className="mb-2 flex justify-center gap-1.5">
+          {REACTIONS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-label={`React ${r}`}
+              onClick={() => void send(r)}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-[24px] transition hover:bg-white/10 active:scale-125"
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(text);
+        }}
+        className="flex items-center gap-2 rounded-full border border-white/35 py-1 pl-4 pr-1"
+      >
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={`Reply to ${name}…`}
+          aria-label={`Reply to ${name}`}
+          maxLength={1000}
+          className="min-w-0 flex-1 bg-transparent py-2 text-[16px] text-white placeholder:text-white/60 focus:outline-none"
+        />
+        {text.trim() && (
+          <button
+            type="submit"
+            disabled={sending}
+            className="rounded-full bg-white px-4 py-2 text-[14px] font-bold text-black disabled:opacity-60"
+          >
+            Send
+          </button>
+        )}
+      </form>
     </div>
   );
 }

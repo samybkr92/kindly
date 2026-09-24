@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { PublicPost } from '@/lib/db/dto';
 import { Avatar } from './ui/primitives';
-import { HeartIcon, PlayIcon } from './ui/icons';
+import { HeartIcon, PinIcon, PlayIcon } from './ui/icons';
 
 /**
  * Compact renderings of a post for grids. The cover stands in for the whole
@@ -52,6 +52,14 @@ export function PostTile({ post }: { post: PublicPost }) {
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
       />
       <Badge post={post} />
+      {post.pinned && (
+        <span
+          aria-label="Pinned"
+          className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm"
+        >
+          <PinIcon size={13} filled />
+        </span>
+      )}
     </Link>
   );
 }

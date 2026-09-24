@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
 import { getSessionUserId } from '@/lib/auth/session';
-import { getPost, listComments } from '@/lib/db/repositories/posts';
+import { getPost, listComments, relatedPosts } from '@/lib/db/repositories/posts';
 import { toObjectId } from '@/lib/db/dto';
 import { PostCard } from '@/components/PostCard';
+import { PinTile } from '@/components/PostTiles';
 import { TopBar } from '@/components/TopBar';
 import { CommentSection } from './CommentSection';
 
@@ -27,7 +28,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
   const post = await getPost(id, viewerId);
   if (!post) notFound();
 
-  const comments = await listComments(id, viewerId);
+  const [comments, related] = await Promise.all([listComments(id, viewerId), relatedPosts(id, viewerId)]);
 
   return (
     <>
@@ -39,6 +40,23 @@ export default async function PostPage({ params }: { params: { postId: string } 
         <CommentSection postId={post.id} initial={comments} signedIn={Boolean(viewerId)} />
       </div>
     </main>
+
+    {/* Pinterest's "more like this": posts sharing this one's interests. */}
+    {related.length > 0 && (
+      <section aria-labelledby="more-like-this" className="mx-auto w-full max-w-3xl px-4 pb-10 pt-4">
+        <h2 id="more-like-this" className="mb-1 text-[20px] font-extrabold tracking-[-0.03em] text-ink">
+          More like this
+        </h2>
+        {post.tags.length > 0 && (
+          <p className="mb-4 text-[13px] text-muted">
+            Because it&rsquo;s about {post.tags.slice(0, 3).map((t) => `#${t}`).join(', ')}
+          </p>
+        )}
+        <div className="columns-2 gap-4 sm:columns-3">
+          {related.map((p) => <PinTile key={p.id} post={p} />)}
+        </div>
+      </section>
+    )}
     </>
   );
 }

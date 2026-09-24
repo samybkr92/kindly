@@ -1,5 +1,5 @@
 import { ObjectId } from 'mongodb';
-import { normalizeTheme } from '../validation/schemas';
+import { normalizeTheme, type KindWordStatus, type OpenTo } from '../validation/schemas';
 import type {
   AchievementDoc, BoardDoc, CommentDoc, ConversationDoc,
   MediaItem, MessageDoc, PostDoc, ProfileAbout, ProfileDoc, ReportDoc, StoryDoc, ThemePreset,
@@ -27,10 +27,22 @@ export interface PublicProfile {
   pronouns: string | null;
   location: string | null;
   about: ProfileAbout;
+  openTo: OpenTo[];
+  /** The live note, if one hasn't expired. */
+  note: string | null;
+  pinnedPostIds: string[];
   followerCount: number;
   followingCount: number;
   postCount: number;
   createdAt: string;
+}
+
+export interface PublicKindWord {
+  id: string;
+  from: ProfileMini;
+  text: string;
+  status: KindWordStatus;
+  updatedAt: string;
 }
 
 export interface ProfileMini {
@@ -60,6 +72,8 @@ export interface PublicPost {
   viewerHasReposted: boolean;
   /** Set when this feed entry is somebody's repost of the post. */
   repostedBy: ProfileMini | null;
+  /** Pinned to the top of its author's profile. */
+  pinned: boolean;
 }
 
 export interface PublicStory {
@@ -109,6 +123,8 @@ export interface PublicMessage {
   unsent: boolean;
   hearts: number;
   heartedByMe: boolean;
+  /** A story this message replies to; `mine` when it was the viewer's story. */
+  story: { mediaUrl: string; mediaType: 'image' | 'video'; mine: boolean } | null;
 }
 
 export interface PublicConversation {
@@ -164,6 +180,9 @@ export function toPublicProfile(p: ProfileDoc): PublicProfile {
       places: p.places ?? [],
       links: p.links ?? [],
     },
+    openTo: p.openTo ?? [],
+    note: p.note && p.note.expiresAt > new Date() ? p.note.text : null,
+    pinnedPostIds: (p.pinnedPostIds ?? []).map((id) => id.toHexString()),
     followerCount: p.followerCount,
     followingCount: p.followingCount,
     postCount: p.postCount,
@@ -180,6 +199,7 @@ export function toPublicPost(
     repostedBy?: ProfileDoc | null;
   } = {}
 ): PublicPost {
+  const pinned = Boolean(author.pinnedPostIds?.some((id) => id.equals(post._id)));
   return {
     id: post._id.toHexString(),
     author: toProfileMini(author),
@@ -198,6 +218,7 @@ export function toPublicPost(
     viewerHasLiked: opts.viewerHasLiked ?? false,
     viewerHasReposted: opts.viewerHasReposted ?? false,
     repostedBy: opts.repostedBy ? toProfileMini(opts.repostedBy) : null,
+    pinned,
   };
 }
 
@@ -264,6 +285,9 @@ export function toPublicMessage(m: MessageDoc, viewerId: ObjectId): PublicMessag
     unsent: Boolean(m.unsentAt),
     hearts: m.hearts?.length ?? 0,
     heartedByMe: Boolean(m.hearts?.some((h) => h.equals(viewerId))),
+    story: m.story && !m.unsentAt
+      ? { mediaUrl: m.story.mediaUrl, mediaType: m.story.mediaType, mine: m.story.authorId.equals(viewerId) }
+      : null,
   };
 }
 

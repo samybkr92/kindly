@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import type { PublicPost } from '@/lib/db/dto';
 import { toggleLikeAction, toggleRepostAction, deletePostAction } from '@/app/actions/posts';
+import { togglePinAction } from '@/app/actions/kindness';
 import { Avatar } from './ui/primitives';
 import { SpotifyEmbed } from './SpotifyEmbed';
 import { timeAgo } from '@/lib/format';
@@ -32,6 +33,8 @@ export function PostCard({
   const [repostCount, setRepostCount] = useState(post.repostCount);
   const [deleted, setDeleted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pinned, setPinned] = useState(post.pinned);
+  const [menuNote, setMenuNote] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
   const lastTap = useRef(0);
   const [, startTransition] = useTransition();
@@ -138,13 +141,36 @@ export function PostCard({
               aria-label={isMine ? 'Post options' : 'Report this post'}
               aria-expanded={menuOpen}
               className="k-chip-photo flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-90"
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={() => {
+                setMenuOpen((v) => !v);
+                setMenuNote(null);
+              }}
             >
               <MoreIcon size={18} />
             </button>
 
             {menuOpen && (
               <div className="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-2xl bg-surface shadow-float">
+                {isMine && (
+                  <button
+                    type="button"
+                    className="block w-full px-4 py-3 text-left text-sm font-medium text-ink hover:bg-ink/5"
+                    onClick={() => {
+                      startTransition(async () => {
+                        const res = await togglePinAction(post.id);
+                        if (res.ok) {
+                          setPinned(res.data.pinned);
+                          setMenuOpen(false);
+                        } else {
+                          setMenuNote(res.error);
+                        }
+                      });
+                    }}
+                  >
+                    {pinned ? 'Unpin from profile' : 'Pin to profile'}
+                  </button>
+                )}
+                {menuNote && <p className="px-4 pb-2 text-[12px] leading-snug text-muted">{menuNote}</p>}
                 {isMine ? (
                   <button
                     type="button"

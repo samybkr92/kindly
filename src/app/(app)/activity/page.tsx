@@ -9,6 +9,7 @@ import { timeAgo } from '@/lib/format';
 import { TopBar } from '@/components/TopBar';
 import { FollowButton } from '@/components/FollowButton';
 import { Avatar, Empty } from '@/components/ui/primitives';
+import { KindWordButtons } from './KindWordButtons';
 
 export const metadata = { title: 'Activity' };
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,7 @@ const VERB: Record<ActivityItem['kind'], string> = {
   comment: 'commented:',
   repost: 'reposted your post',
   follow: 'started following you',
+  kindword: 'wrote a kind word about you:',
 };
 
 function Row({ item, followsBack }: { item: ActivityItem; followsBack: boolean }) {
@@ -34,7 +36,9 @@ function Row({ item, followsBack }: { item: ActivityItem; followsBack: boolean }
         {item.text && <span className="text-ink/80">&ldquo;{item.text}&rdquo; </span>}
         <span className="whitespace-nowrap text-muted">· {timeAgo(item.at)}</span>
       </p>
-      {item.post ? (
+      {item.kindWord ? (
+        <KindWordButtons id={item.kindWord.id} status={item.kindWord.status} />
+      ) : item.post ? (
         <Link href={`/p/${item.post.id}`} className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-raised">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={item.post.mediaUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
@@ -87,7 +91,7 @@ export default async function ActivityPage() {
         {items.length === 0 ? (
           <Empty
             title="Nothing yet"
-            body="When people like, comment on or repost your posts — or follow you — it shows up here."
+            body="When people like, comment on or repost your posts, follow you, or write you a kind word, it shows up here."
           />
         ) : (
           <>

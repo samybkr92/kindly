@@ -1,10 +1,10 @@
 import 'server-only';
 import { ObjectId } from 'mongodb';
-import { comments, follows, likes, posts, profiles, reposts } from '../collections';
+import { comments, follows, kindWords, likes, posts, profiles, reposts } from '../collections';
 import { toProfileMini, type ProfileMini } from '../dto';
 import { blockedIdsFor } from '@/lib/auth/guards';
 
-export type ActivityKind = 'like' | 'comment' | 'repost' | 'follow';
+export type ActivityKind = 'like' | 'comment' | 'repost' | 'follow' | 'kindword';
 
 export interface ActivityItem {
   id: string;
@@ -13,8 +13,10 @@ export interface ActivityItem {
   at: string;
   /** The post it happened on (likes, comments, reposts). */
   post: { id: string; mediaUrl: string } | null;
-  /** A comment's text. */
+  /** A comment's text, or a kind word's. */
   text: string | null;
+  /** For kind words: its id and whether it is waiting for approval. */
+  kindWord: { id: string; status: 'pending' | 'shown' | 'hidden' } | null;
 }
 
 /** The viewer's own recent posts — what likes, reposts and comments land on. */
@@ -36,14 +38,14 @@ async function ownPosts(userId: ObjectId) {
  * (either direction) and the viewer's own actions are left out.
  */
 export async function listActivity(userId: ObjectId, limit = 40): Promise<ActivityItem[]> {
-  const [likeCol, repostCol, commentCol, followCol, pCol] = await Promise.all([
-    likes(), reposts(), comments(), follows(), profiles(),
+  const [likeCol, repostCol, commentCol, followCol, pCol, kwCol] = await Promise.all([
+    likes(), reposts(), comments(), follows(), profiles(), kindWords(),
   ]);
   const [mine, blocked] = await Promise.all([ownPosts(userId), blockedIdsFor(userId)]);
   const others = { $nin: [userId, ...blocked] };
   const postIds = mine.map((p) => p._id);
 
-  const [ls, rs, cs, fs] = await Promise.all([
+  const [ls, rs, cs, fs, ks] = await Promise.all([
     postIds.length
       ? likeCol.find({ postId: { $in: postIds }, userId: others }).sort({ createdAt: -1 }).limit(limit).toArray()
       : [],
@@ -52,14 +54,22 @@ export async function listActivity(userId: ObjectId, limit = 40): Promise<Activi
       : [],
     commentCol.find({ postAuthorId: userId, authorId: others }).sort({ createdAt: -1 }).limit(limit).toArray(),
     followCol.find({ followingId: userId, followerId: others }).sort({ createdAt: -1 }).limit(limit).toArray(),
+    kwCol.find({ toId: userId, fromId: others }).sort({ updatedAt: -1 }).limit(limit).toArray(),
   ]);
 
-  type Raw = { id: ObjectId; kind: ActivityKind; actor: ObjectId; at: Date; post: ObjectId | null; text: string | null };
+  type Raw = {
+    id: ObjectId; kind: ActivityKind; actor: ObjectId; at: Date; post: ObjectId | null; text: string | null;
+    kindWord?: { id: string; status: 'pending' | 'shown' | 'hidden' };
+  };
   const raw: Raw[] = [
     ...ls.map((l) => ({ id: l._id, kind: 'like' as const, actor: l.userId, at: l.createdAt, post: l.postId, text: null })),
     ...rs.map((r) => ({ id: r._id, kind: 'repost' as const, actor: r.userId, at: r.createdAt, post: r.postId, text: null })),
     ...cs.map((c) => ({ id: c._id, kind: 'comment' as const, actor: c.authorId, at: c.createdAt, post: c.postId, text: c.content })),
     ...fs.map((f) => ({ id: f._id, kind: 'follow' as const, actor: f.followerId, at: f.createdAt, post: null, text: null })),
+    ...ks.map((k) => ({
+      id: k._id, kind: 'kindword' as const, actor: k.fromId, at: k.updatedAt, post: null, text: k.text,
+      kindWord: { id: k._id.toHexString(), status: k.status },
+    })),
   ]
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, limit);
@@ -80,6 +90,7 @@ export async function listActivity(userId: ObjectId, limit = 40): Promise<Activi
       at: r.at.toISOString(),
       post: post ? { id: post._id.toHexString(), mediaUrl: post.mediaUrl } : null,
       text: r.text,
+      kindWord: r.kindWord ?? null,
     }];
   });
 }
@@ -97,8 +108,8 @@ export async function activitySeenAt(userId: ObjectId): Promise<Date | null> {
  */
 export async function hasUnseenActivity(userId: ObjectId): Promise<boolean> {
   const since = (await activitySeenAt(userId)) ?? new Date(0);
-  const [likeCol, repostCol, commentCol, followCol] = await Promise.all([
-    likes(), reposts(), comments(), follows(),
+  const [likeCol, repostCol, commentCol, followCol, kwCol] = await Promise.all([
+    likes(), reposts(), comments(), follows(), kindWords(),
   ]);
   const blocked = await blockedIdsFor(userId);
   const others = { $nin: [userId, ...blocked] };
@@ -107,6 +118,7 @@ export async function hasUnseenActivity(userId: ObjectId): Promise<boolean> {
   const probes: Promise<unknown>[] = [
     commentCol.findOne({ postAuthorId: userId, authorId: others, createdAt: newer }, { projection: { _id: 1 } }),
     followCol.findOne({ followingId: userId, followerId: others, createdAt: newer }, { projection: { _id: 1 } }),
+    kwCol.findOne({ toId: userId, fromId: others, updatedAt: newer }, { projection: { _id: 1 } }),
   ];
   const mine = await ownPosts(userId);
   if (mine.length) {

@@ -1,7 +1,7 @@
 import 'server-only';
 import type { VibeId } from '@/lib/validation/schemas';
 import { ObjectId } from 'mongodb';
-import { conversations, messages, profiles } from '../collections';
+import { conversations, follows, messages, profiles, stories } from '../collections';
 import type { MessageDoc } from '../types';
 import { deleteMedia, mediaIdFromUrl } from '@/lib/media/storage';
 import {
@@ -74,6 +74,7 @@ export async function startConversation(
 function previewOf(m: MessageDoc, viewerId: ObjectId): string {
   const mine = m.senderId.equals(viewerId);
   if (m.call) return m.content ?? 'Call';
+  if (m.story) return mine ? `You replied to their story · ${m.content ?? ''}` : `Replied to your story · ${m.content ?? ''}`;
   if (m.event) return `${mine ? 'You' : 'They'} ${m.content ?? 'changed the vibe'}`;
   if (m.mediaUrl) {
     const what = m.mediaType === 'video' ? 'a video' : 'a photo';
@@ -232,6 +233,41 @@ export async function sendMessage(
   await cCol.updateOne({ _id: conversationId }, { $set: { lastMessageAt: now } });
 
   return toPublicMessage(doc, viewerId);
+}
+
+/**
+ * A reply to someone's story, Instagram-style: it lands in your thread with
+ * them, carrying the story it answers so both of you can see what it was
+ * about. Only a story you can actually see (you follow its author, it has
+ * not expired, no block either way) can be answered.
+ */
+export async function sendStoryReply(
+  viewerId: ObjectId,
+  storyId: ObjectId,
+  text: string
+): Promise<{ conversationId: string; message: PublicMessage }> {
+  const [sCol, fCol] = await Promise.all([stories(), follows()]);
+  const story = await sCol.findOne({ _id: storyId, expiresAt: { $gt: new Date() } });
+  if (!story) throw new AuthzError('That story has ended.', 404);
+  if (story.authorId.equals(viewerId)) throw new AuthzError('That is your own story.', 400);
+  const sees = await fCol.findOne({ followerId: viewerId, followingId: story.authorId }, { projection: { _id: 1 } });
+  if (!sees) throw new AuthzError('Follow them to reply to their stories.', 403);
+
+  // startConversation refuses across a block.
+  const conversationId = new ObjectId(await startConversation(viewerId, story.authorId));
+  const [mCol, cCol] = await Promise.all([messages(), conversations()]);
+  const now = new Date();
+  const doc = {
+    _id: new ObjectId(),
+    conversationId,
+    senderId: viewerId,
+    content: text.trim(),
+    story: { storyId, authorId: story.authorId, mediaUrl: story.mediaUrl, mediaType: story.mediaType },
+    createdAt: now,
+  };
+  await mCol.insertOne(doc);
+  await cCol.updateOne({ _id: conversationId }, { $set: { lastMessageAt: now } });
+  return { conversationId: conversationId.toHexString(), message: toPublicMessage(doc, viewerId) };
 }
 
 /**

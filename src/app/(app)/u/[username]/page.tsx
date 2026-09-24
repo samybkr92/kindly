@@ -7,6 +7,9 @@ import { listAchievements, listBoards } from '@/lib/db/repositories/boards';
 import { isFollowing } from '@/lib/db/repositories/social';
 import { toObjectId } from '@/lib/db/dto';
 import { Avatar } from '@/components/ui/primitives';
+import { KindWords } from '@/components/kind/KindWords';
+import { listKindWords } from '@/lib/db/repositories/kindwords';
+import { OPEN_TO_LABEL } from '@/lib/profile/open-to';
 import { SlidersIcon } from '@/components/ui/icons';
 import { BackButton } from '@/components/BackButton';
 import { RichText } from '@/components/RichText';
@@ -61,11 +64,12 @@ export default async function ProfilePage({ params }: { params: { username: stri
   const profileId = toObjectId(profile.id)!;
   const isSelf = viewerId?.equals(profileId) ?? false;
 
-  const [posts, boards, achievements, following] = await Promise.all([
+  const [posts, boards, achievements, following, kindWords] = await Promise.all([
     getUserPosts(profileId, viewerId),
     listBoards(profileId, viewerId),
     listAchievements(profileId, viewerId),
     viewerId && !isSelf ? isFollowing(viewerId, profileId) : Promise.resolve(false),
+    listKindWords(profileId, viewerId),
   ]);
 
   const hero = profile.bannerUrl ?? profile.avatarUrl;
@@ -124,8 +128,17 @@ export default async function ProfilePage({ params }: { params: { username: stri
                   </span>
                 ))}
               </h1>
-              <span className="k-avatar-ring mt-1 shrink-0">
-                <Avatar src={profile.avatarUrl} name={profile.displayName} size={58} />
+              <span className="relative mt-1 shrink-0">
+                <span className="k-avatar-ring">
+                  <Avatar src={profile.avatarUrl} name={profile.displayName} size={58} />
+                </span>
+                {/* Their note, Instagram-style: a thought bubble over the photo. */}
+                {profile.note && (
+                  <span className="absolute -top-9 right-0 max-w-[150px] rounded-2xl bg-raised px-2.5 py-1.5 text-[11.5px] font-medium leading-tight text-ink shadow-float">
+                    <span className="line-clamp-2 break-words">{profile.note}</span>
+                    <span className="absolute -bottom-1 right-5 h-2.5 w-2.5 rounded-full bg-raised" />
+                  </span>
+                )}
               </span>
             </div>
 
@@ -150,6 +163,25 @@ export default async function ProfilePage({ params }: { params: { username: stri
                   </span>
                 ))}
               </p>
+            )}
+
+            {profile.openTo.length > 0 && (
+              <div className="mt-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">Open to</p>
+                <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                  {profile.openTo.map((o) => (
+                    <li key={o}>
+                      <Link
+                        href={`/explore?open=${o}`}
+                        className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[12.5px] font-semibold text-ink transition-colors hover:bg-ink/[0.06]"
+                      >
+                        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
+                        {OPEN_TO_LABEL[o]}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             <div className="mt-5 grid grid-cols-3 gap-2">
@@ -186,6 +218,16 @@ export default async function ProfilePage({ params }: { params: { username: stri
             )}
           </div>
         </section>
+
+        <div className="relative z-10 px-3 sm:px-5">
+          <KindWords
+            profileId={profile.id}
+            name={profile.displayName.split(/\s+/)[0]}
+            initial={kindWords}
+            isSelf={isSelf}
+            signedIn={Boolean(viewerId)}
+          />
+        </div>
 
         <div className="relative z-10 mt-6 px-3 sm:px-5">
           <ProfileTabs

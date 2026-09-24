@@ -3,6 +3,7 @@ import { COLLECTIONS } from './names';
 import {
   ABOUT_LIMITS, CURRENTLY_KINDS, FAVORITE_KINDS, HOBBY_LEVELS, LANGUAGE_LEVELS, LEGACY_THEMES,
   PLACE_KINDS, POST_MEDIA_MAX, THEME_PRESETS, VIBE_IDS, CALL_MEDIA, CALL_STATUS, CALL_SIGNALS,
+  KIND_WORD_MAX, KIND_WORD_STATUS, NOTE_MAX, OPEN_TO, OPEN_TO_MAX, PINNED_MAX,
 } from '../validation/schemas';
 
 /**
@@ -23,6 +24,7 @@ export const INDEXES: Record<string, IndexDef[]> = {
   [COLLECTIONS.profiles]: [
     { keys: { usernameLower: 1 }, options: { unique: true, name: 'username_unique' } },
     { keys: { tags: 1 }, options: { name: 'tags' } },
+    { keys: { openTo: 1 }, options: { name: 'open_to', sparse: true } },
   ],
   [COLLECTIONS.achievements]: [
     { keys: { authorId: 1, date: -1 }, options: { name: 'by_author_date' } },
@@ -101,6 +103,12 @@ export const INDEXES: Record<string, IndexDef[]> = {
     { keys: { toId: 1, createdAt: 1 }, options: { name: 'inbox' } },
     { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
   ],
+  [COLLECTIONS.kindWords]: [
+    // One kind word per writer per person; writing again edits it.
+    { keys: { toId: 1, fromId: 1 }, options: { unique: true, name: 'pair_unique' } },
+    { keys: { toId: 1, status: 1, updatedAt: -1 }, options: { name: 'for_profile' } },
+    { keys: { fromId: 1 }, options: { name: 'by_writer' } },
+  ],
   [COLLECTIONS.uploadChunks]: [
     { keys: { uploadId: 1, ownerId: 1, index: 1 }, options: { unique: true, name: 'chunk_unique' } },
     { keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: 'ttl_expires' } },
@@ -164,6 +172,9 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
         label: text(30),
         url: { bsonType: 'string', pattern: '^https://', maxLength: 200 },
       })),
+      openTo: list(OPEN_TO_MAX, { enum: [...OPEN_TO] }),
+      note: entry(['text', 'expiresAt'], { text: text(NOTE_MAX), expiresAt: date }),
+      pinnedPostIds: list(PINNED_MAX, objectId),
       isAdmin: { bsonType: 'bool' },
       followerCount: { bsonType: 'int', minimum: 0 },
       followingCount: { bsonType: 'int', minimum: 0 },
@@ -290,6 +301,19 @@ export const VALIDATORS: Record<string, Record<string, unknown>> = {
       event: entry(['type', 'vibe'], { type: { enum: ['vibe'] }, vibe: { enum: [...VIBE_IDS] } }),
       createdAt: date, readAt: date, unsentAt: date,
       hearts: { bsonType: 'array', maxItems: 2, items: objectId },
+      story: entry(['storyId', 'authorId', 'mediaUrl', 'mediaType'], {
+        storyId: objectId, authorId: objectId, mediaUrl: { bsonType: 'string' }, mediaType: { enum: ['image', 'video'] },
+      }),
+    },
+  },
+  [COLLECTIONS.kindWords]: {
+    bsonType: 'object',
+    required: ['toId', 'fromId', 'text', 'status', 'createdAt', 'updatedAt'],
+    properties: {
+      toId: objectId, fromId: objectId,
+      text: text(KIND_WORD_MAX),
+      status: { enum: [...KIND_WORD_STATUS] },
+      createdAt: date, updatedAt: date,
     },
   },
   [COLLECTIONS.callSignals]: {

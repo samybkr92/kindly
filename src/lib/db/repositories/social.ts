@@ -90,7 +90,9 @@ async function listEdge(
   const ids = page.map((r) => r[field] as ObjectId);
 
   const docs = await pCol
-    .find({ _id: { $in: ids }, ...(await visibleAuthorFilter(viewerId, '_id')) })
+    // $and, not a spread: the block filter is on _id too and would replace
+    // the id list, loading every profile in the database.
+    .find({ $and: [{ _id: { $in: ids } }, await visibleAuthorFilter(viewerId, '_id')] })
     .toArray();
   const byId = new Map(docs.map((d) => [d._id.toHexString(), d]));
 

@@ -274,7 +274,7 @@ export function Thread({
     const temp: ChatItem = {
       id: tempId, senderId: 'me', content: text, mediaUrl: null, mediaType: null, call: null, event: null,
       createdAt: new Date().toISOString(), readAt: null, isMine: true, unsent: false, hearts: 0,
-      heartedByMe: false, pending: true,
+      heartedByMe: false, story: null, pending: true,
     };
     setItems((prev) => order([...prev.filter((m) => m.id !== tempId), temp]));
     const fd = new FormData();

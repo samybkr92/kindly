@@ -6,10 +6,10 @@ import { requireUserId } from '@/lib/auth/guards';
 import { consumeRateLimit } from '@/lib/auth/rate-limit';
 import { toObjectId, type PublicMessage } from '@/lib/db/dto';
 import {
-  logCall, markConversationRead, sendMessage, setConversationVibe, startConversation, toggleMessageHeart, unsendMessage,
+  logCall, markConversationRead, sendMessage, sendStoryReply, setConversationVibe, startConversation, toggleMessageHeart, unsendMessage,
 } from '@/lib/db/repositories/messages';
 import { resolveMessageMedia } from '@/lib/media/storage';
-import { CALL_MEDIA, CALL_STATUS, VIBE_IDS, messageSchema } from '@/lib/validation/schemas';
+import { CALL_MEDIA, CALL_STATUS, LIMITS, VIBE_IDS, messageSchema } from '@/lib/validation/schemas';
 import { VIBES } from '@/lib/chat/vibes';
 import { guarded, ok, fail, type ActionResult } from './_result';
 
@@ -72,6 +72,24 @@ export async function markReadAction(conversationId: string): Promise<ActionResu
 
     const marked = await markConversationRead(id, userId);
     return ok({ marked });
+  });
+}
+
+/** Reply (or react) to a story; it lands in your thread with its author. */
+export async function replyToStoryAction(
+  storyId: string,
+  text: string
+): Promise<ActionResult<{ conversationId: string }>> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    await consumeRateLimit('message', userId.toHexString());
+    const id = toObjectId(storyId);
+    const parsed = z.string().trim().min(1, 'Write something first.').max(LIMITS.message).safeParse(text);
+    if (!id) return fail('That story has ended.');
+    if (!parsed.success) return fail(parsed.error.errors[0].message);
+    const { conversationId } = await sendStoryReply(userId, id, parsed.data);
+    revalidatePath('/messages');
+    return ok({ conversationId });
   });
 }
 

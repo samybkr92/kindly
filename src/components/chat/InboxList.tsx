@@ -3,17 +3,26 @@
 import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { PublicConversation } from '@/lib/db/dto';
+import type { ProfileMini, PublicConversation } from '@/lib/db/dto';
 import { timeAgo } from '@/lib/format';
 import { Avatar } from '@/components/ui/primitives';
 import { SearchIcon } from '@/components/ui/icons';
+import { NotesRail, type NoteItem } from './NotesRail';
 
 /**
  * The inbox. On phones it is the Messages page; from md up it stays on the
  * left as a pane beside the open thread. It keeps itself current: a small
  * stream says "one of your threads changed" and the list refetches.
  */
-export function InboxList({ initial }: { initial: PublicConversation[] }) {
+export function InboxList({
+  initial,
+  me,
+  notes,
+}: {
+  initial: PublicConversation[];
+  me: ProfileMini;
+  notes: NoteItem[];
+}) {
   const activeId = useSelectedLayoutSegment();
   const [list, setList] = useState(initial);
   const [q, setQ] = useState('');
@@ -81,6 +90,7 @@ export function InboxList({ initial }: { initial: PublicConversation[] }) {
 
       <div className="min-h-0 flex-1 md:overflow-y-auto md:overscroll-contain">
         <div className="mx-auto w-full max-w-xl px-2 pb-8 pt-1 sm:px-4 md:max-w-none md:px-2">
+          <NotesRail me={me} initial={notes} />
           {list.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 px-6 py-16 text-center">
               <p className="text-base font-bold text-ink">No messages yet</p>

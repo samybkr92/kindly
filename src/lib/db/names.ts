@@ -20,6 +20,7 @@ export const COLLECTIONS = {
   messages: 'messages',
   reports: 'reports',
   blocks: 'blocks',
+  kindWords: 'kindWords',
   // Auth and infrastructure.
   users: 'users',
   emailTokens: 'emailTokens',

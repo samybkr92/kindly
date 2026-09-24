@@ -381,3 +381,14 @@ export function SparkleIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export function PinIcon({ filled, ...p }: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        d="M14.6 3.6 20.4 9.4l-2.6.9-3.3 3.3-.3 4.2-1.6 1.6-3.9-3.9L4.6 19.4M8.7 15.5l-3.9-3.9 1.6-1.6 4.2-.3 3.3-3.3.9-2.8Z"
+        fill={filled ? 'currentColor' : 'none'}
+      />
+    </Svg>
+  );
+}

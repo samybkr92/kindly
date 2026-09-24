@@ -21,6 +21,9 @@ export const LIMITS = {
   report:  { max: 10,  windowMs: 60 * 60 * 1000 },
   // Call signalling: ICE candidates arrive in bursts of dozens per call.
   signal:  { max: 400, windowMs: 60 * 1000 },
+  // Kind words and notes: generous for people, useless for a spammer.
+  kindword: { max: 20, windowMs: 60 * 60 * 1000 },
+  note:    { max: 30, windowMs: 60 * 60 * 1000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;
