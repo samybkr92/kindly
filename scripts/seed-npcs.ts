@@ -31,11 +31,11 @@ const NPCS = [
     avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&h=300&fit=crop&crop=face',
     themePreset: 'dark' as const,
     hobbies: [
-      { name: 'Illustration', level: 'passionate' as const },
-      { name: 'Typography', level: 'learning' as const },
-      { name: 'Ceramics', level: 'curious' as const },
+      { name: 'Illustration', level: 'obsessed' },
+      { name: 'Typography', level: 'learning' },
+      { name: 'Ceramics', level: 'curious' },
     ],
-    openTo: ['collaboration' as const],
+    openTo: ['collabs'],
     posts: [
       {
         mediaUrl: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=720&fit=crop',
@@ -68,11 +68,11 @@ const NPCS = [
     avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop&crop=face',
     themePreset: 'grey' as const,
     hobbies: [
-      { name: 'Film photography', level: 'passionate' as const },
-      { name: 'Darkroom printing', level: 'learning' as const },
-      { name: 'Cycling', level: 'curious' as const },
+      { name: 'Film photography', level: 'obsessed' },
+      { name: 'Darkroom printing', level: 'learning' },
+      { name: 'Cycling', level: 'curious' },
     ],
-    openTo: ['photo-walks' as const],
+    openTo: ['meetups'],
     posts: [
       {
         mediaUrl: 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=720&fit=crop',
@@ -105,11 +105,11 @@ const NPCS = [
     avatarUrl: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=300&h=300&fit=crop&crop=face',
     themePreset: 'beige' as const,
     hobbies: [
-      { name: 'Bread baking', level: 'passionate' as const },
-      { name: 'Food styling', level: 'passionate' as const },
-      { name: 'Ceramics', level: 'learning' as const },
+      { name: 'Bread baking', level: 'obsessed' },
+      { name: 'Food styling', level: 'obsessed' },
+      { name: 'Ceramics', level: 'learning' },
     ],
-    openTo: ['collaboration' as const],
+    openTo: ['collabs'],
     posts: [
       {
         mediaUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=720&fit=crop',
@@ -142,11 +142,11 @@ const NPCS = [
     avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop&crop=face',
     themePreset: 'beige' as const,
     hobbies: [
-      { name: 'Urban gardening', level: 'passionate' as const },
-      { name: 'Botanical illustration', level: 'learning' as const },
-      { name: 'Composting', level: 'curious' as const },
+      { name: 'Urban gardening', level: 'obsessed' },
+      { name: 'Botanical illustration', level: 'learning' },
+      { name: 'Composting', level: 'curious' },
     ],
-    openTo: [],
+    openTo: ['meetups'],
     posts: [
       {
         mediaUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=720&fit=crop',
@@ -179,11 +179,11 @@ const NPCS = [
     avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&h=300&fit=crop&crop=face',
     themePreset: 'grey' as const,
     hobbies: [
-      { name: 'Reading', level: 'passionate' as const },
-      { name: 'Journaling', level: 'passionate' as const },
-      { name: 'Slow travel', level: 'curious' as const },
+      { name: 'Reading', level: 'obsessed' },
+      { name: 'Journaling', level: 'obsessed' },
+      { name: 'Slow travel', level: 'curious' },
     ],
-    openTo: [],
+    openTo: ['friends'],
     posts: [
       {
         mediaUrl: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=720&fit=crop',
