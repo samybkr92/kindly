@@ -30,8 +30,8 @@ export interface ArchGeometry {
   fadeOut: number;
 }
 
-const INSET = 4; // the base line, from the bar's bottom edge
-const TOP = 6; // the arch's top, from the bar's top edge
+const INSET = 7; // the base line, from the bar's bottom edge
+const TOP = 5; // the arch's top, from the bar's top edge
 const f = (n: number) => Math.round(n * 10) / 10;
 
 /**
@@ -50,12 +50,15 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   const s = g.item;
   const stretch = Math.min(14, speed / 120);
 
-  const W = s * 0.72 + stretch / 2; // half-width at the base
-  const P = s * 0.16; // flat top, each side
-  const tx = s * 0.17; // top corner, across…
-  const ty = H * 0.21; // …and down
-  const fx = s * 0.17; // the flare out of the base line
-  const fy = H * 0.19;
+  // Proportions taken from the reference: a wide, flat-topped tab almost as
+  // wide as the tab slot, reaching nearly to the bar's top edge, with near-
+  // upright sides, rounded top corners and a generous curve at the foot.
+  const W = s * 0.68 + stretch / 2; // half-width at the base
+  const P = s * 0.25; // flat top, each side
+  const tx = s * 0.15; // top corner, across…
+  const ty = H * 0.22; // …and down
+  const fx = s * 0.24; // the curve out of the base line
+  const fy = H * 0.3;
 
   const farLimit = g.wrapEnd && !vertical ? g.length - 18 : Infinity;
   const Wr = Math.min(W, farLimit - center);
@@ -101,7 +104,7 @@ function paths(g: ArchGeometry, center: number, speed: number, vertical: boolean
   const line = `M${pt(Math.min(g.from, A[0]), base)}L${pt(A[0], base)}${arch}L${pt(endAt, base)}`;
   // The line fades out at its end only when the arch isn't sitting there.
   const fadeOut = A2[0] < g.to - g.fadeOut ? g.fadeOut : 0;
-  return { line, fill: `M${pt(A[0], base)}${arch}Z`, endAt, fadeOut };
+  return { line, endAt, fadeOut };
 }
 
 function prefersStill(): boolean {
@@ -170,7 +173,7 @@ export function ArchLine({
   if (center !== null) lastCenter.current = center;
   const at = useGlide(lastCenter.current);
   const shown = useGlide(center === null ? 0 : 1);
-  const { line, fill, endAt, fadeOut } = paths(geometry, at.value, at.speed, vertical, shown.value);
+  const { line, endAt, fadeOut } = paths(geometry, at.value, at.speed, vertical, shown.value);
 
   const size = vertical
     ? { width: geometry.thickness, height: geometry.length }
@@ -190,22 +193,17 @@ export function ArchLine({
           x2={vertical ? 0 : span}
           y2={vertical ? span : 0}
         >
-          <stop offset={Math.max(0, a)} stopColor="rgb(var(--k-accent))" stopOpacity={geometry.fadeIn ? 0 : 1} />
-          <stop offset={Math.min(1, a + geometry.fadeIn / span)} stopColor="rgb(var(--k-accent))" stopOpacity={1} />
-          <stop offset={Math.max(0, end - fadeOut / span)} stopColor="rgb(var(--k-accent))" stopOpacity={1} />
-          <stop offset={Math.min(1, end)} stopColor="rgb(var(--k-accent))" stopOpacity={fadeOut ? 0 : 1} />
-        </linearGradient>
-        <linearGradient id={`f${id}`} x1={vertical ? '1' : '0'} y1="0" x2="0" y2={vertical ? '0' : '1'}>
-          <stop offset="0" stopColor="rgb(var(--k-accent))" stopOpacity={0.13} />
-          <stop offset="1" stopColor="rgb(var(--k-accent))" stopOpacity={0.02} />
+          <stop offset={Math.max(0, a)} stopColor="rgb(var(--k-nav-accent))" stopOpacity={geometry.fadeIn ? 0 : 1} />
+          <stop offset={Math.min(1, a + geometry.fadeIn / span)} stopColor="rgb(var(--k-nav-accent))" stopOpacity={1} />
+          <stop offset={Math.max(0, end - fadeOut / span)} stopColor="rgb(var(--k-nav-accent))" stopOpacity={1} />
+          <stop offset={Math.min(1, end)} stopColor="rgb(var(--k-nav-accent))" stopOpacity={fadeOut ? 0 : 1} />
         </linearGradient>
       </defs>
-      <path d={fill} fill={`url(#f${id})`} opacity={shown.value} />
       <path
         d={line}
         fill="none"
         stroke={`url(#l${id})`}
-        strokeWidth={2}
+        strokeWidth={2.25}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

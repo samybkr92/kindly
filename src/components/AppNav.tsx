@@ -50,7 +50,7 @@ function ItemIcon({ k, avatarUrl, displayName, on, size }: {
   if (k === 'inbox') return <MessageIcon size={size} />;
   if (k === 'activity') return <HeartIcon size={size} filled={on} />;
   return (
-    <span className={`block rounded-full transition-shadow ${on ? 'shadow-[0_0_0_2px_rgb(var(--k-accent))]' : ''}`}>
+    <span className={`block rounded-full transition-shadow ${on ? 'shadow-[0_0_0_2px_rgb(var(--k-nav-accent))]' : ''}`}>
       <Avatar src={avatarUrl} name={displayName} size={size} />
     </span>
   );
@@ -58,7 +58,7 @@ function ItemIcon({ k, avatarUrl, displayName, on, size }: {
 
 function UnreadDot() {
   return (
-    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_0_2px_rgb(var(--k-bg))]" />
+    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[rgb(var(--k-nav-accent))] shadow-[0_0_0_2px_rgb(var(--k-bg))]" />
   );
 }
 
@@ -159,10 +159,11 @@ export function AppNav({
         length: dock.track.length,
         thickness: dock.track.thickness,
         item: dock.track.sizes[1] || 56,
-        from: dock.track.centers[0],
+        // Starts at the logo disc's edge, as if coming out from behind it.
+        from: dock.track.centers[0] + 18,
         to: dock.track.length - dock.track.thickness / 2,
         wrapEnd: true,
-        fadeIn: 0,
+        fadeIn: 8,
         fadeOut: 22,
       }
     : null;
@@ -189,7 +190,7 @@ export function AppNav({
         >
           <div
             ref={dock.box}
-            className="k-dock pointer-events-auto relative flex h-[66px] w-full max-w-[460px] items-center rounded-full pl-[7px] pr-5"
+            className="k-dock pointer-events-auto relative flex h-[70px] w-full max-w-[460px] items-center rounded-full pl-[7px] pr-5"
           >
             {dockGeo && (
               <ArchLine geometry={dockGeo} center={dockActive >= 0 ? dock.track!.centers[dockActive + 1] : null} />
@@ -220,11 +221,11 @@ export function AppNav({
                       href={item.href}
                       aria-current={on ? 'page' : undefined}
                       aria-label={item.key === 'inbox' ? inboxLabel : undefined}
-                      className="flex h-[64px] flex-col items-center justify-center pt-2"
+                      className="flex h-[68px] flex-col items-center justify-center"
                     >
                       <span
                         className={`relative transition-[color,transform] duration-300 ${
-                          on ? 'scale-[1.06] text-[rgb(var(--k-accent))]' : 'text-muted'
+                          on ? 'scale-[1.06] text-[rgb(var(--k-nav-accent))]' : 'text-muted'
                         }`}
                       >
                         <ItemIcon k={item.key} avatarUrl={avatarUrl} displayName={displayName} on={on} size={22} />
@@ -232,7 +233,7 @@ export function AppNav({
                       </span>
                       <span
                         aria-hidden
-                        className="mt-[2px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-accent))] transition-[transform,opacity] duration-300"
+                        className="mt-[2px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-nav-accent))] transition-[transform,opacity] duration-300"
                         style={{ transform: on ? 'scale(1)' : 'scale(0)', opacity: on ? 1 : 0 }}
                       />
                       <span
@@ -287,7 +288,7 @@ export function AppNav({
                     aria-current={on ? 'page' : undefined}
                     aria-label={item.key === 'inbox' ? inboxLabel : label(item.key)}
                     className={`flex h-14 flex-col items-center justify-center transition-colors duration-300 ${
-                      on ? 'text-[rgb(var(--k-accent))]' : 'text-muted hover:text-ink'
+                      on ? 'text-[rgb(var(--k-nav-accent))]' : 'text-muted hover:text-ink'
                     }`}
                   >
                     <span className={`relative transition-transform duration-300 ${on ? 'scale-[1.06]' : ''}`}>
@@ -297,7 +298,7 @@ export function AppNav({
                     </span>
                     <span
                       aria-hidden
-                      className="mt-[4px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-accent))] transition-[transform,opacity] duration-300"
+                      className="mt-[4px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-nav-accent))] transition-[transform,opacity] duration-300"
                       style={{ transform: on ? 'scale(1)' : 'scale(0)', opacity: on ? 1 : 0 }}
                     />
                   </Link>

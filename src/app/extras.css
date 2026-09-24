@@ -1,9 +1,25 @@
-/* ---- The nav bar's logo button (components/AppNav) ----------------------- */
+/* ---- The nav bar (components/AppNav, components/nav/CurvedBar) ----------- */
+
+/* The bar's own accent — the line, the arch, the chosen icon, its dot and
+   unread dots: each mode's ink, never a colour. White on black, graphite on
+   glass, deep brown on paper. */
+:root,
+[data-theme='dark'] {
+  --k-nav-accent: 250 250 250;
+}
+
+[data-theme='grey'] {
+  --k-nav-accent: 24 26 32;
+}
+
+[data-theme='beige'] {
+  --k-nav-accent: 52 38 28;
+}
 
 /* A raised disc, like a button pressed into the bar: opaque, so the accent
    line appears to come out from behind it. */
 .k-nav-logo {
-  color: #fafafa;
+  color: rgb(var(--k-nav-accent));
   background: radial-gradient(circle at 35% 28%, #2c2c2c, #111 70%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.1),
