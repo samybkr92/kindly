@@ -6,7 +6,7 @@ import { Avatar, Card } from '@/components/ui/primitives';
 import { SearchIcon } from '@/components/ui/icons';
 import { ExploreClient } from './ExploreClient';
 
-import { TopBar } from '@/components/TopBar';
+import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 import { SuggestionsStrip } from '@/components/SuggestionsStrip';
 import { suggestProfiles, trendingTags } from '@/lib/db/repositories/discover';
 import { peopleOpenTo } from '@/lib/db/repositories/profile-extras';
@@ -44,11 +44,11 @@ export default async function ExplorePage({
 
   return (
     <>
-      <TopBar title="Search" wide />
+      <TopBar title="Search" />
       {/* Wider than the feed: a masonry grid needs room for columns. */}
-      <main className="k-enter mx-auto w-full max-w-4xl px-4 pb-10 pt-1 sm:px-6">
+      <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
 
-      <form action="/explore" role="search" className="relative max-w-xl">
+      <form action="/explore" role="search" className="relative">
         <SearchIcon
           size={18}
           className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
@@ -65,7 +65,7 @@ export default async function ExplorePage({
       </form>
 
       {people.length > 0 && (
-        <Card className="mt-4 max-w-xl divide-y divide-line">
+        <Card className="mt-4 divide-y divide-line">
           {people.map((p) => (
             <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-3 p-3 hover:bg-ink/5">
               <Avatar src={p.avatarUrl} name={p.displayName} size={38} />
@@ -105,7 +105,7 @@ export default async function ExplorePage({
               the first.
             </p>
           ) : (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {openPeople.map((p) => (
                 <li key={p.id}>
                   <Link

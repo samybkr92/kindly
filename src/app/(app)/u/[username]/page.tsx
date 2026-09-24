@@ -16,6 +16,7 @@ import { RichText } from '@/components/RichText';
 import { ShareButton } from '@/components/ShareButton';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileActions } from './ProfileActions';
+import { sized } from '@/lib/media/src';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,7 +84,7 @@ export default async function ProfilePage({ params }: { params: { username: stri
         <div className="absolute inset-x-0 top-0 h-[430px] overflow-hidden sm:h-[500px] sm:rounded-b-[44px]">
           {hero ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={hero} alt="" className="h-full w-full object-cover" />
+            <img src={sized(hero, 672)} alt="" className="h-full w-full object-cover" fetchPriority="high" />
           ) : (
             <div className="k-hero-fallback h-full w-full" />
           )}

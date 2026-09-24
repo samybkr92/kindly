@@ -6,6 +6,7 @@ import { getBoard, getBoardPosts } from '@/lib/db/repositories/boards';
 import { getProfileDoc } from '@/lib/db/repositories/profiles';
 import { toObjectId } from '@/lib/db/dto';
 import { Empty } from '@/components/ui/primitives';
+import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,10 +37,10 @@ export default async function BoardPage({ params }: { params: { boardId: string 
 
   return (
     <div data-theme={owner?.themePreset ?? 'dark'} className="min-h-lvh bg-bg text-ink">
-      <main className="k-enter mx-auto w-full max-w-2xl px-4 py-6">
-        <h1 className="font-display text-2xl text-ink">{found.board.title}</h1>
+      <TopBar title={found.board.title} back={owner ? `/u/${owner.username}` : '/feed'} />
+      <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
         {owner && (
-          <p className="mt-1 text-sm text-muted">
+          <p className="px-1 text-sm text-muted">
             {found.board.postCount} saved by{' '}
             <Link href={`/u/${owner.username}`} className="text-ink hover:underline">
               @{owner.username}
@@ -51,7 +52,7 @@ export default async function BoardPage({ params }: { params: { boardId: string 
           {posts.length === 0 ? (
             <Empty title="Nothing saved here yet" />
           ) : (
-            <div className="grid grid-cols-3 gap-1">
+            <div className="grid grid-cols-3 gap-1.5">
               {posts.map((p) => <PostTile key={p.id} post={p} />)}
             </div>
           )}

@@ -6,7 +6,7 @@ import { listAchievements, listBoards } from '@/lib/db/repositories/boards';
 import { toObjectId } from '@/lib/db/dto';
 import { SettingsClient } from './SettingsClient';
 
-import { TopBar } from '@/components/TopBar';
+import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 
 export const metadata = { title: 'Settings' };
 export const dynamic = 'force-dynamic';
@@ -32,7 +32,7 @@ export default async function SettingsPage({
   return (
     <>
       <TopBar title="Settings" back={`/u/${profile.username}`} />
-      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-8 pt-1">
+      <main className={`k-enter ${PAGE_COLUMN} pb-8 pt-1`}>
       <div className="mt-2">
         <SettingsClient
           profile={profile}

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { MediaItem } from '@/lib/db/types';
+import { sized } from '@/lib/media/src';
 
 /**
  * A post's photos and videos. One item renders at its natural shape; several
@@ -121,7 +122,7 @@ function Slide({ item, alt, fit }: { item: MediaItem; alt: string; fit: 'natural
     // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={img}
-      src={item.url}
+      src={sized(item.url, 576)}
       alt={alt}
       className={cls}
       loading="lazy"

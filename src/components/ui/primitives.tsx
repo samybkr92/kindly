@@ -4,6 +4,7 @@ import { useFormStatus } from 'react-dom';
 import type {
   ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes,
 } from 'react';
+import { sized } from '@/lib/media/src';
 
 /** Shared shell styling so every surface picks up the active theme preset. */
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
@@ -109,7 +110,7 @@ export function Avatar({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={src}
+        src={sized(src, size)}
         alt=""
         width={size}
         height={size}

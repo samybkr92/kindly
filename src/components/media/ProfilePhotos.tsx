@@ -6,6 +6,7 @@ import { ASPECTS, type EditResult } from '@/lib/media/image-edit';
 import { Avatar } from '@/components/ui/primitives';
 import { ImageIcon } from '@/components/ui/icons';
 import { ImageEditor } from './ImageEditor';
+import { sized } from '@/lib/media/src';
 
 type Field = 'avatarUrl' | 'bannerUrl';
 
@@ -90,7 +91,7 @@ export function ProfilePhotos({
         <div className="relative aspect-[5/4] overflow-hidden rounded-[28px] bg-raised">
           {urls.bannerUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={urls.bannerUrl} alt="" className="h-full w-full object-cover" />
+            <img src={sized(urls.bannerUrl, 460)} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="k-hero-fallback flex h-full w-full items-center justify-center">
               <span className="flex flex-col items-center gap-2 text-white/85 drop-shadow">

@@ -6,6 +6,7 @@ import type { Vibe } from '@/lib/chat/vibes';
 import { RichText } from '@/components/RichText';
 import { Avatar } from '@/components/ui/primitives';
 import { HeartIcon, MoreIcon, PhoneIcon, PlayIcon, VideoIcon } from '@/components/ui/icons';
+import { sized } from '@/lib/media/src';
 
 /** A message as the thread holds it: the server's, or one still on its way. */
 export type ChatItem = PublicMessage & { pending?: boolean; failed?: boolean };
@@ -205,7 +206,7 @@ export function MessageRow({
                   <video src={`${m.story.mediaUrl}#t=0.1`} preload="metadata" muted playsInline className="h-full w-full object-cover" />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.story.mediaUrl} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                  <img src={sized(m.story.mediaUrl, 96)} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
                 )}
               </div>
             </div>
@@ -243,7 +244,7 @@ export function MessageRow({
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={m.mediaUrl}
+                  src={sized(m.mediaUrl, 270)}
                   alt=""
                   draggable={false}
                   loading="lazy"

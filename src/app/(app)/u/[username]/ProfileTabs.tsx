@@ -9,6 +9,7 @@ import { PostFeed } from '@/components/LoadMore';
 import { Card, Empty } from '@/components/ui/primitives';
 import { Segmented } from '@/components/ui/Segmented';
 import { loadMoreUserPostsAction } from './actions';
+import { sized } from '@/lib/media/src';
 
 type Tab = 'grid' | 'about' | 'boards' | 'timeline';
 
@@ -65,7 +66,7 @@ export function ProfileTabs({
                     <div className="aspect-square bg-ink/5">
                       {b.coverUrl && (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={b.coverUrl} alt="" className="h-full w-full object-cover" />
+                        <img src={sized(b.coverUrl, 190)} alt="" loading="lazy" className="h-full w-full object-cover" />
                       )}
                     </div>
                     <div className="p-2.5">

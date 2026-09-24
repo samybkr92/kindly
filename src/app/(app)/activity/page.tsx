@@ -6,10 +6,11 @@ import {
 } from '@/lib/db/repositories/activity';
 import { followingSet } from '@/lib/db/repositories/discover';
 import { timeAgo } from '@/lib/format';
-import { TopBar } from '@/components/TopBar';
+import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 import { FollowButton } from '@/components/FollowButton';
 import { Avatar, Empty } from '@/components/ui/primitives';
 import { KindWordButtons } from './KindWordButtons';
+import { sized } from '@/lib/media/src';
 
 export const metadata = { title: 'Activity' };
 export const dynamic = 'force-dynamic';
@@ -41,7 +42,7 @@ function Row({ item, followsBack }: { item: ActivityItem; followsBack: boolean }
       ) : item.post ? (
         <Link href={`/p/${item.post.id}`} className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-raised">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={item.post.mediaUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+          <img src={sized(item.post.mediaUrl, 48)} alt="" className="h-full w-full object-cover" loading="lazy" />
         </Link>
       ) : (
         item.kind === 'follow' &&
@@ -87,7 +88,7 @@ export default async function ActivityPage() {
   return (
     <>
       <TopBar title="Activity" />
-      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-10 pt-1">
+      <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
         {items.length === 0 ? (
           <Empty
             title="Nothing yet"

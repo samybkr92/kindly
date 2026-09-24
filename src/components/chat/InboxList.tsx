@@ -7,6 +7,7 @@ import type { ProfileMini, PublicConversation } from '@/lib/db/dto';
 import { timeAgo } from '@/lib/format';
 import { Avatar } from '@/components/ui/primitives';
 import { SearchIcon } from '@/components/ui/icons';
+import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 import { NotesRail, type NoteItem } from './NotesRail';
 
 /**
@@ -64,32 +65,24 @@ export function InboxList({
 
   return (
     <div className={`${activeId ? 'hidden md:flex' : 'flex'} min-h-0 w-full flex-col md:h-full`}>
-      <header
-        className="k-bar sticky top-0 z-20 px-4 pb-3 sm:px-6 md:px-4"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1rem)' }}
-      >
-        <div className="mx-auto w-full max-w-xl md:max-w-none">
-          <h1 className="text-[30px] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[34px] md:text-[26px]">
-            Inbox
-          </h1>
-          {list.length > 3 && (
-            <label className="relative mt-3 block">
-              <SearchIcon size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search"
-                aria-label="Search conversations"
-                className="w-full rounded-full bg-ink/[0.06] py-2 pl-10 pr-4 text-[16px] text-ink placeholder:text-muted focus:outline-none"
-              />
-            </label>
-          )}
-        </div>
-      </header>
+      <TopBar title="Inbox">
+        {list.length > 3 && (
+          <label className="relative mt-3 block">
+            <SearchIcon size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search"
+              aria-label="Search conversations"
+              className="w-full rounded-full bg-ink/[0.06] py-2 pl-10 pr-4 text-[16px] text-ink placeholder:text-muted focus:outline-none"
+            />
+          </label>
+        )}
+      </TopBar>
 
       <div className="min-h-0 flex-1 md:overflow-y-auto md:overscroll-contain">
-        <div className="mx-auto w-full max-w-xl px-2 pb-8 pt-1 sm:px-4 md:max-w-none md:px-2">
+        <div className={`${PAGE_COLUMN} pb-8 pt-1 md:max-w-none`}>
           <NotesRail me={me} initial={notes} />
           {list.length === 0 ? (
             <div className="flex flex-col items-center gap-1.5 px-6 py-16 text-center">
@@ -101,7 +94,7 @@ export function InboxList({
           ) : shown.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-muted">No one called &ldquo;{q}&rdquo;.</p>
           ) : (
-            <ul className="flex flex-col">
+            <ul className="-mx-3 flex flex-col">
               {shown.map((c) => {
                 const active = c.id === activeId;
                 // The open thread is being read right now.

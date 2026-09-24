@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { KindlyMark } from '@/components/Logo';
 
-const HOLD_MS = 2600;
-const EXIT_MS = 480;
+const HOLD_MS = 1250;
+const EXIT_MS = 360;
 const SEEN_KEY = 'kindly:splash-seen';
+
 const WORD = 'kindly';
 
 /**
@@ -14,16 +15,18 @@ const WORD = 'kindly';
  * the grey glass swirl centre stage, then straight into the app. No glow, no
  * tint, no accent colour.
  *
- *   120ms   the motif swirls in — spinning into place from small and out of
+ *    40ms   the motif swirls in — spinning into place from small and out of
  *           focus, with a slight overshoot so it lands rather than appears
- *   620ms   "kindly" rises in a letter at a time
- *   2120ms  everything zooms through and dissolves into the app
+ *   260ms   "kindly" rises in a letter at a time
+ *   890ms   everything zooms through and dissolves into the app
  *
- * It prefetches the destination at once, so the wait is spent loading; plays
- * once per session (cold start only, like a native app); and collapses to a
+ * Quick on purpose (about a second): it was 2.6s, and a launch screen that
+ * long reads as a slow app. It prefetches the destination at once, so the
+ * wait is spent loading; plays once, then a cookie lets the server send later
+ * launches (for six hours) straight to the app without it; and collapses to a
  * still frame under prefers-reduced-motion while still routing on time.
  */
-export function Splash({ next }: { next: string }) {
+export function Splash({ next, cookie }: { next: string; /** Set so the server can skip this next time. */ cookie: string }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
 
@@ -37,6 +40,7 @@ export function Splash({ next }: { next: string }) {
     } catch {
       // Private mode or blocked storage: fall through and show it.
     }
+    document.cookie = `${cookie}=1; Max-Age=21600; Path=/; SameSite=Lax`;
 
     if (seen) {
       router.replace(next);
@@ -49,7 +53,7 @@ export function Splash({ next }: { next: string }) {
       clearTimeout(exit);
       clearTimeout(go);
     };
-  }, [router, next]);
+  }, [router, next, cookie]);
 
   return (
     <main
@@ -68,7 +72,7 @@ export function Splash({ next }: { next: string }) {
             <span
               key={i}
               className="k-splash-letter"
-              style={{ animationDelay: `${620 + i * 55}ms` }}
+              style={{ animationDelay: `${260 + i * 40}ms` }}
             >
               {ch}
             </span>

@@ -13,8 +13,8 @@ export async function FeedAside({ viewerId }: { viewerId: ObjectId }) {
   const [people, tags] = await Promise.all([suggestProfiles(viewerId, 5), trendingTags(10)]);
 
   return (
-    <aside className="hidden w-[300px] shrink-0 xl:block">
-      <div className="sticky top-8 flex flex-col gap-4 pt-6">
+    <aside className="hidden w-[280px] shrink-0 xl:block">
+      <div className="sticky top-28 flex flex-col gap-4 pt-1">
         {people.length > 0 && (
           <section className="k-card !rounded-[26px] p-4">
             <div className="flex items-baseline justify-between">

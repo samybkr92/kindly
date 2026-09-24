@@ -4,7 +4,7 @@ import { getPost, listComments, relatedPosts } from '@/lib/db/repositories/posts
 import { toObjectId } from '@/lib/db/dto';
 import { PostCard } from '@/components/PostCard';
 import { PinTile } from '@/components/PostTiles';
-import { TopBar } from '@/components/TopBar';
+import { PAGE_COLUMN, TopBar } from '@/components/TopBar';
 import { CommentSection } from './CommentSection';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +33,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
   return (
     <>
     <TopBar title="Post" back="/feed" />
-    <main className="k-enter mx-auto w-full max-w-xl px-4 pb-5 pt-1">
+    <main className={`k-enter ${PAGE_COLUMN} pb-5 pt-1`}>
       <PostCard post={post} viewerId={viewerId?.toHexString() ?? null} />
 
       <div className="mt-6">
@@ -43,7 +43,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
 
     {/* Pinterest's "more like this": posts sharing this one's interests. */}
     {related.length > 0 && (
-      <section aria-labelledby="more-like-this" className="mx-auto w-full max-w-3xl px-4 pb-10 pt-4">
+      <section aria-labelledby="more-like-this" className={`${PAGE_COLUMN} pb-10 pt-4`}>
         <h2 id="more-like-this" className="mb-1 text-[20px] font-extrabold tracking-[-0.03em] text-ink">
           More like this
         </h2>
@@ -52,7 +52,7 @@ export default async function PostPage({ params }: { params: { postId: string } 
             Because it&rsquo;s about {post.tags.slice(0, 3).map((t) => `#${t}`).join(', ')}
           </p>
         )}
-        <div className="columns-2 gap-4 sm:columns-3">
+        <div className="columns-2 gap-3 sm:gap-4">
           {related.map((p) => <PinTile key={p.id} post={p} />)}
         </div>
       </section>

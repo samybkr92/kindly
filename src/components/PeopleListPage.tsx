@@ -5,7 +5,7 @@ import { getProfileByUsername } from '@/lib/db/repositories/profiles';
 import { listFollowers, listFollowing } from '@/lib/db/repositories/social';
 import { followingSet } from '@/lib/db/repositories/discover';
 import { toObjectId } from '@/lib/db/dto';
-import { TopBar } from './TopBar';
+import { PAGE_COLUMN, TopBar } from './TopBar';
 import { FollowButton } from './FollowButton';
 import { Avatar, Empty } from './ui/primitives';
 
@@ -29,7 +29,7 @@ export async function PeopleListPage({ username, which }: { username: string; wh
   return (
     <>
       <TopBar title={title} back={`/u/${profile.username}`} />
-      <main className="k-enter mx-auto w-full max-w-xl px-4 pb-10 pt-1">
+      <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
         <p className="mb-3 px-1 text-sm text-muted">@{profile.username}</p>
         {page.items.length === 0 ? (
           <Empty

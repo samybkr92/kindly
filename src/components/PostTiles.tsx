@@ -2,18 +2,19 @@ import Link from 'next/link';
 import type { PublicPost } from '@/lib/db/dto';
 import { Avatar } from './ui/primitives';
 import { HeartIcon, PinIcon, PlayIcon } from './ui/icons';
+import { sized } from '@/lib/media/src';
 
 /**
  * Compact renderings of a post for grids. The cover stands in for the whole
  * post; a badge says when there is more behind it (a carousel, or a video).
  */
 
-function Cover({ post, className }: { post: PublicPost; className: string }) {
+function Cover({ post, className, width }: { post: PublicPost; className: string; width: number }) {
   return post.mediaType === 'video' ? (
     <video src={post.mediaUrl} className={className} muted playsInline preload="metadata" />
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={post.mediaUrl} alt={post.caption ?? ''} className={className} loading="lazy" />
+    <img src={sized(post.mediaUrl, width)} alt={post.caption ?? ''} className={className} loading="lazy" decoding="async" />
   );
 }
 
@@ -49,6 +50,7 @@ export function PostTile({ post }: { post: PublicPost }) {
     >
       <Cover
         post={post}
+        width={190}
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
       />
       <Badge post={post} />
@@ -77,6 +79,7 @@ export function PinTile({ post }: { post: PublicPost }) {
       >
         <Cover
           post={post}
+          width={280}
           className="block min-h-[120px] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         <Badge post={post} />

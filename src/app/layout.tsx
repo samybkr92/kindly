@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { PWARegister } from '@/components/PWARegister';
 import './globals.css';
 
@@ -20,6 +21,22 @@ const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--k-font-sans',
   display: 'swap',
+});
+
+/**
+ * Figures: 0-9 only, from Inter. Jakarta's own digits are wide circles drawn
+ * lighter than its letters, so counts, times and captions with numbers looked
+ * thin and out of place. This 7KB subset sits first in the stack and covers
+ * nothing but the ten digits (unicode-range), so every other character is
+ * still Jakarta.
+ */
+const figures = localFont({
+  src: './fonts/kindly-figures.woff2',
+  variable: '--k-font-figures',
+  weight: '300 800',
+  display: 'swap',
+  declarations: [{ prop: 'unicode-range', value: 'U+0030-0039' }],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -67,7 +84,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" className={sans.variable}>
+    <html lang="en" data-theme="dark" className={`${sans.variable} ${figures.variable}`}>
       <body className="min-h-dvh">
         {children}
         <PWARegister />
