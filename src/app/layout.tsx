@@ -36,9 +36,18 @@ export const metadata: Metadata = {
     title: 'kindly',
     statusBarStyle: 'black-translucent',
   },
+  // PNG and ICO first: Safari (tabs) and iOS (home screen) don't use SVG
+  // icons, so with only an SVG they kept showing an old cached "k". The SVG
+  // stays for browsers that prefer it.
   icons: {
-    icon: [{ url: '/icons/kindly-swirl.svg', type: 'image/svg+xml' }],
-    apple: [{ url: '/icons/kindly-swirl.svg' }],
+    icon: [
+      { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/favicon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/icons/kindly-swirl.svg', type: 'image/svg+xml' },
+    ],
+    shortcut: ['/favicon.ico'],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   // A public profile grid is worth indexing; nothing behind auth is reachable
   // to a crawler anyway.

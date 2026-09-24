@@ -19,12 +19,14 @@
  */
 
 // Bumping the version deletes every older cache on activation: v1's
-// per-viewer payloads, and v2's stale copies of earlier icons.
-const VERSION = 'kindly-v3';
+// per-viewer payloads, v2's stale copies of earlier icons, and v3's manifest
+// from before the PNG app icons.
+const VERSION = 'kindly-v4';
 const SHELL = [
   '/offline',
   '/icons/kindly-swirl.svg',
-  '/icons/kindly-mark.svg',
+  '/icons/icon-192.png',
+  '/icons/apple-touch-icon.png',
   '/manifest.webmanifest',
 ];
 
