@@ -223,3 +223,11 @@ export function SoundOffIcon(p: IconProps) {
     </Svg>
   );
 }
+
+export function ChartIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M18 20V10M12 20V4M6 20v-6" />
+    </Svg>
+  );
+}

@@ -14,6 +14,9 @@ import { RichText } from './RichText';
 import { SaveButton } from './SaveButton';
 import { ShareButton } from './ShareButton';
 import { CommentIcon, HeartIcon, MoreIcon, RepostIcon } from './ui/icons';
+import { ChartIcon } from './ui/icons-more';
+import { ReactionPicker } from './ReactionPicker';
+import { PostInsightsModal } from './PostInsightsModal';
 
 /**
  * A post in the feed. Likes and reposts are public in Kindly, so the counts are
@@ -34,6 +37,7 @@ export function PostCard({
   const [repostCount, setRepostCount] = useState(post.repostCount);
   const [deleted, setDeleted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
   const [pinned, setPinned] = useState(post.pinned);
   const [menuNote, setMenuNote] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
@@ -157,7 +161,18 @@ export function PostCard({
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-2xl bg-surface shadow-float">
+              <div className="absolute right-0 top-full z-20 mt-2 w-48 overflow-hidden rounded-2xl bg-surface shadow-float">
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-ink hover:bg-ink/5"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setShowInsights(true);
+                  }}
+                >
+                  <ChartIcon size={16} />
+                  <span>View Insights</span>
+                </button>
                 {isMine && (
                   <button
                     type="button"
@@ -213,16 +228,11 @@ export function PostCard({
       <div className="flex flex-col gap-3 px-4 pb-4 pt-3.5">
         {/* Counts are always shown: likes and reposts are public in kindly. */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={like}
-            aria-pressed={liked}
-            aria-label={liked ? `Unlike, ${likeCount} likes` : `Like, ${likeCount} likes`}
-            className={`${pill} ${liked ? 'bg-like/10 text-like' : 'bg-ink/[0.06] text-ink/80 hover:bg-ink/10'}`}
-          >
-            <HeartIcon size={18} filled={liked} className={liked ? 'k-pop' : undefined} />
-            <span>{likeCount}</span>
-          </button>
+          <ReactionPicker
+            liked={liked}
+            likeCount={likeCount}
+            onToggleLike={() => like()}
+          />
 
           <button
             type="button"
@@ -281,6 +291,16 @@ export function PostCard({
           </div>
         )}
       </div>
+
+      {showInsights && (
+        <PostInsightsModal
+          likeCount={likeCount}
+          repostCount={repostCount}
+          commentCount={post.commentCount}
+          createdAt={post.createdAt}
+          onClose={() => setShowInsights(false)}
+        />
+      )}
     </article>
   );
 }
