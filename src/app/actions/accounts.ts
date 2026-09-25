@@ -9,7 +9,7 @@ import { getLocale } from '@/lib/db/repositories/settings';
 import { getSessionUserId } from '@/lib/auth/session';
 import {
   activateSessionToken, clearSession, currentSessionToken, forgetAccount, forgetAllAccounts, saveAccount,
-  savedAccountIds, validSavedToken,
+  savedAccountIds, validSavedToken, saveCurrentAccountWithFreshToken,
 } from '@/lib/auth/accounts';
 
 /**
@@ -29,8 +29,11 @@ async function carryLanguageOf(id: string): Promise<void> {
 /** Keeps the current account one tap away, and opens sign-in for another. */
 export async function addAccountAction(): Promise<void> {
   const me = await getSessionUserId();
-  const token = currentSessionToken();
-  if (me && token) saveAccount(me.toHexString(), token);
+  if (me) {
+    // Store a freshly-encoded token so it can always be decoded on switch —
+    // bypassing stale token / AUTH_SECRET mismatch issues.
+    await saveCurrentAccountWithFreshToken(me.toHexString());
+  }
   clearSession();
   // The next account brings its own language after it signs in.
   cookies().delete(LOCALE_COOKIE);

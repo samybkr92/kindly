@@ -5,6 +5,7 @@ import { logCallAction } from '@/app/actions/messages';
 import { readPrefs } from '@/lib/client/prefs';
 import { Avatar } from '@/components/ui/primitives';
 import { CameraOffIcon, MicIcon, MicOffIcon, PhoneIcon, VideoIcon } from '@/components/ui/icons';
+import { ChevronRightIcon } from '@/components/ui/icons-more';
 
 /**
  * 1:1 voice and video calls, Instagram-style, over WebRTC.
@@ -27,6 +28,7 @@ import { CameraOffIcon, MicIcon, MicOffIcon, PhoneIcon, VideoIcon } from '@/comp
 
 type Media = 'audio' | 'video';
 type Phase = 'outgoing' | 'incoming' | 'connecting' | 'active' | 'ended';
+type FacingMode = 'user' | 'environment';
 export type CallPeer = { id?: string; username: string; displayName: string; avatarUrl: string | null };
 
 interface CallState {
@@ -40,6 +42,7 @@ interface CallState {
   note: string | null;
   muted: boolean;
   cameraOff: boolean;
+  facingMode: FacingMode;
 }
 
 export interface Signal {
@@ -81,6 +84,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const remote = useRef<MediaStream | null>(null);
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
   const ringTimer = useRef<ReturnType<typeof setTimeout>>();
+  const [flipping, setFlipping] = useState(false);
   const [, rerender] = useState(0);
 
   // Other live, per-conversation signals (typing) share this connection.
@@ -186,7 +190,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       if (callRef.current) return;
       const c: CallState = {
         phase: 'outgoing', callId: crypto.randomUUID(), conversationId, peer, media,
-        role: 'caller', startedAt: null, note: null, muted: false, cameraOff: false,
+        role: 'caller', startedAt: null, note: null, muted: false, cameraOff: false, facingMode: 'user',
       };
       update(c);
       try {
@@ -251,7 +255,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         }
         update({
           phase: 'incoming', callId: s.callId, conversationId: s.conversationId, peer: s.from,
-          media: s.media, role: 'callee', startedAt: null, note: null, muted: false, cameraOff: false,
+          media: s.media, role: 'callee', startedAt: null, note: null, muted: false, cameraOff: false, facingMode: 'user',
         });
         if (readPrefs().vibrate) navigator.vibrate?.([300, 200, 300, 200, 300]);
         ringTimer.current = setTimeout(() => {
@@ -352,6 +356,40 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     update({ ...c, cameraOff: !c.cameraOff });
   }
 
+  async function flipCamera() {
+    const c = callRef.current;
+    if (!c || c.media !== 'video' || flipping) return;
+    const nextFacing: FacingMode = c.facingMode === 'user' ? 'environment' : 'user';
+    setFlipping(true);
+    try {
+      const videoTracks = local.current?.getVideoTracks() ?? [];
+      if (videoTracks.length > 0) {
+        // Try applyConstraints first (supported on most mobile browsers)
+        try {
+          await videoTracks[0].applyConstraints({ facingMode: { exact: nextFacing } });
+        } catch {
+          // applyConstraints failed (desktop or strict browser) — get a new stream
+          const newStream = await getMedia(c.media, nextFacing);
+          const [newVideoTrack] = newStream.getVideoTracks();
+          if (newVideoTrack && pc.current) {
+            const sender = pc.current.getSenders().find((s) => s.track?.kind === 'video');
+            if (sender) await sender.replaceTrack(newVideoTrack);
+          }
+          // Stop old video tracks and replace the local stream's video
+          videoTracks.forEach((t) => t.stop());
+          const audioTracks = local.current?.getAudioTracks() ?? [];
+          local.current = new MediaStream([...audioTracks, ...newStream.getVideoTracks()]);
+        }
+      }
+      update({ ...c, facingMode: nextFacing });
+      rerender((n) => n + 1);
+    } catch {
+      /* camera flip not supported — silently ignore */
+    } finally {
+      setFlipping(false);
+    }
+  }
+
   return (
     <Ctx.Provider value={{ start, busy: call !== null, subscribe }}>
       {children}
@@ -365,6 +403,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           onHangUp={() => finish('Call ended', true)}
           onMute={toggleMute}
           onCamera={toggleCamera}
+          onFlip={flipCamera}
+          flipping={flipping}
         />
       )}
     </Ctx.Provider>
@@ -407,10 +447,25 @@ function useTone(kind: 'ring' | 'ringback' | null) {
   }, [kind]);
 }
 
-function getMedia(media: Media) {
+function getMedia(media: Media, facingMode: FacingMode = 'user') {
   return navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true },
-    video: media === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false,
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      sampleRate: { ideal: 48000 },
+      channelCount: { ideal: 1 },
+    },
+    video:
+      media === 'video'
+        ? {
+            facingMode,
+            width: { ideal: 1280, max: 1920 },
+            height: { ideal: 720, max: 1080 },
+            frameRate: { ideal: 30, max: 60 },
+            aspectRatio: { ideal: 16 / 9 },
+          }
+        : false,
   });
 }
 
@@ -424,7 +479,7 @@ function clock(ms: number) {
 }
 
 function CallScreen({
-  call, local, remote, onAccept, onDecline, onHangUp, onMute, onCamera,
+  call, local, remote, onAccept, onDecline, onHangUp, onMute, onCamera, onFlip, flipping,
 }: {
   call: CallState;
   local: MediaStream | null;
@@ -434,6 +489,8 @@ function CallScreen({
   onHangUp: () => void;
   onMute: () => void;
   onCamera: () => void;
+  onFlip: () => void;
+  flipping: boolean;
 }) {
   const video = call.media === 'video';
   const remoteVideo = video && Boolean(remote?.getVideoTracks().length) && call.phase === 'active';
@@ -552,15 +609,32 @@ function CallScreen({
               {call.muted ? <MicOffIcon size={26} /> : <MicIcon size={26} />}
             </button>
             {video && (
-              <button
-                type="button"
-                onClick={onCamera}
-                aria-pressed={call.cameraOff}
-                aria-label={call.cameraOff ? 'Turn camera on' : 'Turn camera off'}
-                className={`${round} ${call.cameraOff ? 'bg-white text-black' : glass}`}
-              >
-                {call.cameraOff ? <CameraOffIcon size={26} /> : <VideoIcon size={26} />}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={onCamera}
+                  aria-pressed={call.cameraOff}
+                  aria-label={call.cameraOff ? 'Turn camera on' : 'Turn camera off'}
+                  className={`${round} ${call.cameraOff ? 'bg-white text-black' : glass}`}
+                >
+                  {call.cameraOff ? <CameraOffIcon size={26} /> : <VideoIcon size={26} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={onFlip}
+                  disabled={flipping || call.cameraOff}
+                  aria-label="Flip camera"
+                  title={call.facingMode === 'user' ? 'Switch to rear camera' : 'Switch to front camera'}
+                  className={`${round} ${glass} transition-transform disabled:opacity-40 ${flipping ? 'animate-spin' : ''}`}
+                >
+                  {/* Rotate arrows icon — camera flip */}
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M1 4v6h6" />
+                    <path d="M23 20v-6h-6" />
+                    <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15" />
+                  </svg>
+                </button>
+              </>
             )}
             <button type="button" onClick={onHangUp} aria-label="Hang up" className={`${round} bg-[#ff3b30]`}>
               <PhoneIcon size={28} filled className="rotate-[135deg]" />
