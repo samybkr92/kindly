@@ -115,8 +115,11 @@ export async function signInAction(
       throw err;
     }
     if (err instanceof AuthError) {
-      // One message for every failure mode, deliberately.
-      return fail('Those details did not match, or the email is not verified yet.');
+      // One message for every failure mode, deliberately. Email verification
+      // is not a sign-in requirement (unverified accounts get a banner after
+      // login), so do not send people looking for a verification problem that
+      // cannot be the cause of this failure.
+      return fail('That email and password do not match. Check them and try again.');
     }
     const { toResult } = await import('./_result');
     return toResult(err);

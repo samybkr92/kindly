@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { KindlyGlyph } from '@/components/Logo';
-import { emailConfigured } from '@/lib/auth/mailer';
 import { validSavedAccountIds } from '@/lib/auth/accounts';
 import { accountMinis } from '@/lib/db/repositories/settings';
 import { getT } from '@/lib/i18n/server';
@@ -55,11 +54,13 @@ export default async function LoginPage({
         }}
       />
 
-      {emailConfigured() && (
-        <Link href="/forgot" className="-mt-4 text-sm text-muted underline-offset-2 hover:text-ink hover:underline">
-          {t('login.forgot')}
-        </Link>
-      )}
+      {/* Always offer the recovery route. If an email provider is not
+          configured, that page plainly explains the next step instead of
+          hiding recovery altogether and making a forgotten password look
+          like a broken sign-in form. */}
+      <Link href="/forgot" className="-mt-4 text-sm text-muted underline-offset-2 hover:text-ink hover:underline">
+        {t('login.forgot')}
+      </Link>
 
       <p className="text-sm text-muted">
         {t('login.noAccount')}{' '}
