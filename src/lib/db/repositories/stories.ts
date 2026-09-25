@@ -95,4 +95,26 @@ export async function deleteStory(storyId: ObjectId, viewerId: ObjectId): Promis
   if (!doc) throw new AuthzError('Story not found.', 404);
   assertOwner(doc.authorId, viewerId);
   await col.deleteOne({ _id: storyId });
+
+  if (doc.mediaUrl) {
+    const { deleteMedia, mediaIdFromUrl } = await import('@/lib/media/storage');
+    const fileId = mediaIdFromUrl(doc.mediaUrl);
+    if (fileId) await deleteMedia(fileId).catch(() => null);
+  }
 }
+
+export async function getUserArchivedStories(authorId: ObjectId): Promise<PublicStory[]> {
+  const [sCol, pCol] = await Promise.all([stories(), profiles()]);
+  const author = await pCol.findOne({ _id: authorId });
+  if (!author) return [];
+
+  const docs = await sCol
+    .find({ authorId })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .toArray();
+
+  return docs.map((d) => toPublicStory(d, author));
+}
+
+

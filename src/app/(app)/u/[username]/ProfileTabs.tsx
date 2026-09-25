@@ -40,17 +40,33 @@ export function ProfileTabs({
 
       <div className="mt-5">
         {tab === 'grid' && (
-          <PostFeed
-            initial={posts}
-            initialCursor={postsCursor}
-            viewerId={viewerId}
-            layout="grid"
-            loadMore={async (cursor) => {
-              const res = await loadMoreUserPostsAction(profileId, cursor);
-              return res.ok ? res.data : { items: [], nextCursor: null };
-            }}
-            emptyTitle="No posts yet"
-          />
+          <div>
+            {isSelf && (
+              <div className="mb-4 flex items-center justify-between rounded-2xl bg-ink/[0.04] p-3.5">
+                <div className="flex flex-col">
+                  <span className="text-sm font-bold text-ink">Story & Posts Archive</span>
+                  <span className="text-xs text-muted">View all your saved past stories & posts</span>
+                </div>
+                <Link
+                  href="/archive"
+                  className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-bg transition-transform active:scale-95"
+                >
+                  View Archive
+                </Link>
+              </div>
+            )}
+            <PostFeed
+              initial={posts}
+              initialCursor={postsCursor}
+              viewerId={viewerId}
+              layout="grid"
+              loadMore={async (cursor) => {
+                const res = await loadMoreUserPostsAction(profileId, cursor);
+                return res.ok ? res.data : { items: [], nextCursor: null };
+              }}
+              emptyTitle="No posts yet"
+            />
+          </div>
         )}
 
         {tab === 'about' && <AboutView about={about} isSelf={isSelf} />}

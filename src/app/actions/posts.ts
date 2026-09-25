@@ -189,3 +189,19 @@ export async function createStoryAction(
     return ok();
   });
 }
+
+export async function deleteStoryAction(storyId: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const id = toObjectId(storyId);
+    if (!id) return fail('Story not found.');
+
+    const { deleteStory } = await import('@/lib/db/repositories/stories');
+    await deleteStory(id, userId);
+
+    revalidatePath('/feed');
+    revalidatePath('/archive');
+    return ok();
+  });
+}
+

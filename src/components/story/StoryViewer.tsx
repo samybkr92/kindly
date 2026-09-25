@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import type { StoryRing } from '@/lib/db/repositories/stories';
 import { replyToStoryAction } from '@/app/actions/messages';
+import { deleteStoryAction } from '@/app/actions/posts';
 import { StorySong } from '@/components/music/PostSong';
 import { Avatar } from '@/components/ui/primitives';
 import { CloseIcon } from '@/components/ui/icons';
+import { TrashIcon } from '@/components/ui/icons-more';
 
 /**
  * Watching someone's stories: one at a time, tap left or right to move, and
@@ -25,8 +27,13 @@ export function StoryViewer({
   canReply: boolean;
   onClose: () => void;
 }) {
-  const story = ring.stories[index];
-  const last = ring.stories.length - 1;
+  const [storiesList, setStoriesList] = useState(ring.stories);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const story = storiesList[index];
+  const last = storiesList.length - 1;
+  const isOwner = !canReply;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -43,6 +50,25 @@ export function StoryViewer({
     return () => window.removeEventListener('keydown', onKey);
   }, [index, last, onClose, setIndex]);
 
+  async function handleDelete() {
+    if (!story || isDeleting) return;
+    setIsDeleting(true);
+    const res = await deleteStoryAction(story.id);
+    setIsDeleting(false);
+    setShowConfirm(false);
+    if (res.ok) {
+      const nextList = storiesList.filter((s) => s.id !== story.id);
+      if (nextList.length === 0) {
+        onClose();
+      } else {
+        setStoriesList(nextList);
+        if (index >= nextList.length) {
+          setIndex(() => nextList.length - 1);
+        }
+      }
+    }
+  }
+
   return (
     <div
       role="dialog"
@@ -52,7 +78,7 @@ export function StoryViewer({
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto flex w-full max-w-md gap-1 px-2 pt-2">
-        {ring.stories.map((s, i) => (
+        {storiesList.map((s, i) => (
           <span key={s.id} className={`h-[3px] flex-1 rounded-full ${i <= index ? 'bg-white' : 'bg-white/30'}`} />
         ))}
       </div>
@@ -68,9 +94,22 @@ export function StoryViewer({
           )}
         </span>
         <span className="shrink-0 self-start pt-0.5 text-xs text-white/60">{ago(story?.createdAt)}</span>
+        
+        {isOwner && story && (
+          <button
+            type="button"
+            className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-red-400"
+            aria-label="Delete story"
+            title="Delete story"
+            onClick={() => setShowConfirm(true)}
+          >
+            <TrashIcon size={19} />
+          </button>
+        )}
+
         <button
           type="button"
-          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+          className={`${isOwner ? '' : 'ml-auto'} flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10`}
           aria-label="Close stories"
           onClick={onClose}
         >
@@ -114,6 +153,34 @@ export function StoryViewer({
 
       {canReply && story && (
         <StoryReply key={story.id} storyId={story.id} name={ring.author.displayName.split(/\s+/)[0]} />
+      )}
+
+      {showConfirm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-xs rounded-3xl bg-neutral-900 p-6 text-center text-white shadow-2xl">
+            <h3 className="text-lg font-bold">Delete story?</h3>
+            <p className="mt-2 text-sm text-neutral-400">
+              This photo or video will be permanently removed from your story.
+            </p>
+            <div className="mt-6 flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => void handleDelete()}
+                className="w-full rounded-2xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {isDeleting ? 'Deleting…' : 'Delete'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowConfirm(false)}
+                className="w-full rounded-2xl bg-neutral-800 py-3 text-sm font-semibold text-neutral-300 hover:bg-neutral-700"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

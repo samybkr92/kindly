@@ -55,11 +55,30 @@ function songsFrom(data: unknown): Song[] {
   });
 }
 
+const FALLBACK_POPULAR_IDS = [
+  '1122782283',
+  '1122773680',
+  '829910927',
+  '1440841365',
+  '1440854486',
+  '1592608494',
+];
+
 export async function searchSongs(query: string, country: string): Promise<Song[]> {
   const q = query.trim().slice(0, 80);
   if (!q) return popularSongs(country);
   const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=30&country=${country}`;
-  return songsFrom(await getJson(url, 3600));
+  try {
+    const results = songsFrom(await getJson(url, 3600));
+    if (results.length > 0) return results;
+  } catch {
+    /* ignore search error and try fallback filtering */
+  }
+  const popular = await popularSongs(country);
+  const filtered = popular.filter(
+    (s) => s.title.toLowerCase().includes(q.toLowerCase()) || s.artist.toLowerCase().includes(q.toLowerCase())
+  );
+  return filtered.length > 0 ? filtered : popular;
 }
 
 /**
@@ -69,28 +88,44 @@ export async function searchSongs(query: string, country: string): Promise<Song[
  */
 export async function popularSongs(country: string): Promise<Song[]> {
   for (const c of new Set([country, 'fr', 'us'])) {
-    const feed = (await getJson(`https://itunes.apple.com/${c}/rss/topsongs/limit=30/json`, 6 * 3600).catch(
-      () => null
-    )) as { feed?: { entry?: { id?: { attributes?: { 'im:id'?: string } } }[] } } | null;
-    const ids = (feed?.feed?.entry ?? [])
-      .map((e) => e.id?.attributes?.['im:id'] ?? '')
-      .filter((id) => SONG_ID.test(id));
-    if (!ids.length) continue;
-    const songs = songsFrom(
-      await getJson(`https://itunes.apple.com/lookup?id=${ids.join(',')}&entity=song&country=${c}`, 6 * 3600)
-    );
-    const order = new Map(ids.map((id, i) => [id, i]));
-    if (songs.length) return songs.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
+    try {
+      const feed = (await getJson(`https://itunes.apple.com/${c}/rss/topsongs/limit=30/json`, 6 * 3600).catch(
+        () => null
+      )) as { feed?: { entry?: { id?: { attributes?: { 'im:id'?: string } } }[] } } | null;
+      const ids = (feed?.feed?.entry ?? [])
+        .map((e) => e.id?.attributes?.['im:id'] ?? '')
+        .filter((id) => SONG_ID.test(id));
+      if (!ids.length) continue;
+      const songs = songsFrom(
+        await getJson(`https://itunes.apple.com/lookup?id=${ids.join(',')}&entity=song&country=${c}`, 6 * 3600)
+      );
+      const order = new Map(ids.map((id, i) => [id, i]));
+      if (songs.length) return songs.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
+    } catch {
+      continue;
+    }
   }
-  return [];
+
+  // Fallback if top songs RSS returns nothing
+  try {
+    return songsFrom(
+      await getJson(`https://itunes.apple.com/lookup?id=${FALLBACK_POPULAR_IDS.join(',')}&entity=song&country=us`, 86400)
+    );
+  } catch {
+    return [];
+  }
 }
 
 /** One track, straight from Apple — what gets stored on a post or story. */
 export async function lookupSong(id: string, country = 'us'): Promise<Song | null> {
   if (!SONG_ID.test(id)) return null;
   for (const c of new Set([country, 'us', 'fr'])) {
-    const [song] = songsFrom(await getJson(`https://itunes.apple.com/lookup?id=${id}&entity=song&country=${c}`, 86400));
-    if (song) return song;
+    try {
+      const [song] = songsFrom(await getJson(`https://itunes.apple.com/lookup?id=${id}&entity=song&country=${c}`, 86400));
+      if (song) return song;
+    } catch {
+      continue;
+    }
   }
   return null;
 }

@@ -18,9 +18,9 @@ export interface Song {
 }
 
 export const SONG_ID = /^\d{3,15}$/;
-export const PREVIEW_URL = /^https:\/\/audio-ssl\.itunes\.apple\.com\/[\w./%-]+$/;
-export const ARTWORK_URL = /^https:\/\/is\d-ssl\.mzstatic\.com\/[\w./%,-]+$/;
-export const TRACK_URL = /^https:\/\/music\.apple\.com\/[\w./?=&%-]+$/;
+export const PREVIEW_URL = /^https:\/\/(audio|v|is\d+)-ssl\.(itunes\.apple\.com|mzstatic\.com)\/[\w./%+?=&~#-]+$/;
+export const ARTWORK_URL = /^https:\/\/(is\d*-ssl\.mzstatic\.com|[\w.-]+\.mzstatic\.com)\/[\w./%+?=&~#-]+$/;
+export const TRACK_URL = /^https:\/\/music\.apple\.com\/[\w./%+?=&~#-]+$/;
 
 export function isSong(s: unknown): s is Song {
   const v = s as Song;

@@ -60,6 +60,7 @@ export function SettingsHub({
         id: 'stuff',
         title: t('settings.g.stuff'),
         rows: [
+          { href: '/archive', icon: <ClockIcon size={19} />, label: 'Archive', keys: 'archive stories posts history' },
           { href: '/saved', icon: <BookmarkIcon size={19} />, label: t('settings.saved'), keys: 'bookmarks collections' },
           { href: '/liked', icon: <HeartIcon size={19} />, label: t('settings.liked'), keys: 'likes loved' },
           { href: '/activity', icon: <ClockIcon size={19} />, label: t('settings.activity'), keys: 'history notifications' },
