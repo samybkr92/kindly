@@ -36,7 +36,7 @@ export default async function BoardPage({ params }: { params: { boardId: string 
   ]);
 
   return (
-    <div data-theme={owner?.themePreset ?? 'dark'} className="min-h-lvh bg-bg text-ink">
+    <div className="min-h-lvh bg-bg text-ink">
       <TopBar title={found.board.title} back={owner ? `/u/${owner.username}` : '/feed'} />
       <main className={`k-enter ${PAGE_COLUMN} pb-10 pt-1`}>
         {owner && (
