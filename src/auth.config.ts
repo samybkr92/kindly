@@ -8,6 +8,7 @@ import type { NextAuthConfig } from 'next-auth';
  * provider and every database call live in src/auth.ts, which runs on Node.
  */
 export const authConfig = {
+  secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? 'kindly-default-super-secret-key-32-chars',
   pages: {
     signIn: '/login',
   },

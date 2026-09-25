@@ -129,6 +129,7 @@ export async function validSavedToken(id: string): Promise<string | null> {
 
 /** Makes `token` the active sign-in. */
 export function activateSessionToken(token: string): void {
+  clearSession();
   cookies().set(sessionCookieName(), token, {
     httpOnly: true,
     secure: secure(),
@@ -139,7 +140,24 @@ export function activateSessionToken(token: string): void {
 }
 
 export function clearSession(): void {
-  cookies().delete(sessionCookieName());
+  const names = [
+    '__Secure-authjs.session-token',
+    'authjs.session-token',
+    '__Host-authjs.session-token',
+    '__Secure-next-auth.session-token',
+    'next-auth.session-token',
+    '__Host-next-auth.session-token',
+  ];
+  const jar = cookies();
+  for (const name of names) {
+    try {
+      jar.delete(name);
+      jar.set(name, '', { path: '/', maxAge: 0, expires: new Date(0) });
+      jar.set(name, '', { path: '/', maxAge: 0, expires: new Date(0), secure: true });
+    } catch {
+      /* ignore */
+    }
+  }
 }
 
 /** Saved accounts whose sign-in is still good, minus `exceptId` (the one in use). */
