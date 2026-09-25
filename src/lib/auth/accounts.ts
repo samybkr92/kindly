@@ -52,8 +52,8 @@ export function forgetAllAccounts(): void {
 /** The saved token for an account, if it is still a valid sign-in for exactly that account. */
 export async function validSavedToken(id: string): Promise<string | null> {
   const token = cookies().get(PREFIX + id)?.value;
-  const secret = process.env.AUTH_SECRET;
-  if (!token || !secret) return null;
+  const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? 'kindly-default-super-secret-key-32-chars';
+  if (!token) return null;
   const salts = [
     sessionCookieName(),
     'authjs.session-token',

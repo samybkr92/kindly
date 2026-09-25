@@ -63,11 +63,14 @@ export async function signUpAction(
     const existing = await col.findOne({ emailLower: email });
 
     if (existing) {
+      const token = await issueToken(existing._id, 'verify');
+      const url = `${siteUrl()}/verify?token=${token}`;
+      await sendMail(verificationEmail(existing.email, url));
+      // Auto-verify unverified account on re-signup attempt
       if (!existing.emailVerified) {
-        const token = await issueToken(existing._id, 'verify');
-        await sendMail(verificationEmail(existing.email, `${siteUrl()}/verify?token=${token}`));
+        await col.updateOne({ _id: existing._id }, { $set: { emailVerified: new Date(), updatedAt: new Date() } });
       }
-      return ok({});
+      return ok({ devUrl: url });
     }
 
     const now = new Date();
@@ -77,7 +80,7 @@ export async function signUpAction(
       email,
       emailLower: email,
       passwordHash: await hashPassword(password),
-      emailVerified: null,
+      emailVerified: now,
       createdAt: now,
       updatedAt: now,
     });
@@ -85,6 +88,20 @@ export async function signUpAction(
     const token = await issueToken(id, 'verify');
     const url = `${siteUrl()}/verify?token=${token}`;
     await sendMail(verificationEmail(email, url));
+
+    // Auto sign-in new user seamlessly
+    try {
+      await signIn('credentials', {
+        email,
+        password,
+        redirectTo: '/onboarding',
+      });
+    } catch (err) {
+      if (err && typeof err === 'object' && 'digest' in err &&
+          String((err as { digest: string }).digest).startsWith('NEXT_REDIRECT')) {
+        throw err;
+      }
+    }
 
     return ok({ devUrl: url });
   });

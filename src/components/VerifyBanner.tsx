@@ -27,7 +27,16 @@ export function VerifyBanner({ email }: { email: string }) {
     >
       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
       {state?.ok ? (
-        <span className="min-w-0 flex-1 truncate">Sent — check your inbox and spam.</span>
+        <span className="min-w-0 flex-1 truncate">
+          Confirmation link generated.{' '}
+          {state.data?.devUrl ? (
+            <a href={state.data.devUrl} className="font-bold underline text-accent ml-1">
+              Click here to confirm instantly
+            </a>
+          ) : (
+            'Check your inbox and spam folder.'
+          )}
+        </span>
       ) : (
         <>
           <span className="min-w-0 flex-1 truncate">
