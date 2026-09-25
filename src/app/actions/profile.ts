@@ -101,7 +101,8 @@ export async function setProfileMediaAction(
 /**
  * Switches the viewer's mode on its own, without the profile form: picking a
  * mode should take effect on the tap, not after scrolling down to "Save".
- * Revalidates the root layout so the app shell re-renders in the new mode.
+ * paintShell() on the client handles the instant repaint — no layout
+ * revalidation needed here (that was causing a 2-3 second freeze on every tap).
  */
 export async function setThemeAction(preset: string): Promise<ActionResult> {
   return guarded(async () => {
@@ -110,7 +111,9 @@ export async function setThemeAction(preset: string): Promise<ActionResult> {
     if (!parsed.success) return fail('Unknown mode.');
 
     await updateProfile(userId, { themePreset: parsed.data });
-    revalidatePath('/', 'layout');
+    // Only revalidate the profile page, not the entire layout tree.
+    // The shell is already repainted client-side by paintShell().
+    revalidatePath('/settings/profile');
     return ok();
   });
 }

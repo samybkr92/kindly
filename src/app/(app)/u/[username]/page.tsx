@@ -19,8 +19,6 @@ import { ShareButton } from '@/components/ShareButton';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileActions } from './ProfileActions';
 import { sized } from '@/lib/media/src';
-import { getProfileHighlights } from '@/lib/profile/highlights';
-import { StoryHighlights } from '@/components/story/StoryHighlights';
 
 export const dynamic = 'force-dynamic';
 
@@ -255,17 +253,6 @@ export default async function ProfilePage({ params }: { params: { username: stri
           </section>
         ) : (
         <>
-        <div className="relative z-10 px-3 sm:px-5">
-          <StoryHighlights
-            highlights={getProfileHighlights(profile.username, profile.avatarUrl)}
-            author={{
-              id: profile.id,
-              username: profile.username,
-              displayName: profile.displayName,
-              avatarUrl: profile.avatarUrl,
-            }}
-          />
-        </div>
 
         <div className="relative z-10 px-3 sm:px-5">
           <KindWords
