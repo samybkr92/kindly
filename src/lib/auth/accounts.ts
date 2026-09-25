@@ -52,15 +52,25 @@ export function forgetAllAccounts(): void {
 /** The saved token for an account, if it is still a valid sign-in for exactly that account. */
 export async function validSavedToken(id: string): Promise<string | null> {
   const token = cookies().get(PREFIX + id)?.value;
-  if (!token || !process.env.AUTH_SECRET) return null;
-  try {
-    const payload = await decode({ token, secret: process.env.AUTH_SECRET, salt: sessionCookieName() });
-    const exp = typeof payload?.exp === 'number' ? payload.exp * 1000 : 0;
-    if (!payload || payload.sub !== id || exp < Date.now()) return null;
-    return token;
-  } catch {
-    return null;
+  const secret = process.env.AUTH_SECRET;
+  if (!token || !secret) return null;
+  const salts = [
+    sessionCookieName(),
+    'authjs.session-token',
+    '__Secure-authjs.session-token',
+  ];
+  for (const salt of new Set(salts)) {
+    try {
+      const payload = await decode({ token, secret, salt });
+      const exp = typeof payload?.exp === 'number' ? payload.exp * 1000 : 0;
+      if (payload && payload.sub === id && (exp === 0 || exp > Date.now())) {
+        return token;
+      }
+    } catch {
+      /* try next salt candidate */
+    }
   }
+  return null;
 }
 
 /** Makes `token` the active sign-in. */

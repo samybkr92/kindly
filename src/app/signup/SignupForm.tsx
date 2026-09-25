@@ -13,29 +13,28 @@ import { Banner, Field, Input, SubmitButton } from '@/components/ui/primitives';
 export function SignupForm({ emailOn }: { emailOn: boolean }) {
   const [state, formAction] = useFormState(signUpAction, null);
 
-  if (state?.ok && !emailOn) {
+  if (state?.ok) {
+    const devUrl = state.data?.devUrl;
     return (
       <div className="flex flex-col gap-4">
-        <Banner kind="success">Your account is ready.</Banner>
+        <Banner kind="success">
+          Your account has been created! Check your email for a confirmation link.
+        </Banner>
+        {devUrl && (
+          <a
+            href={devUrl}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent px-5 text-sm font-bold text-bg transition-transform active:scale-95 text-center"
+          >
+            Click here to verify your email address
+          </a>
+        )}
         <Link
           href="/login"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-sm font-medium text-bg"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-bg text-center"
         >
-          Sign in
+          Sign in to your account
         </Link>
       </div>
-    );
-  }
-
-  if (state?.ok) {
-    return (
-      <Banner kind="success">
-        Check your email for a confirmation link. It works for 24 hours.
-        <br />
-        <span className="mt-1 block text-xs opacity-80">
-          Nothing arrived? Check spam, or sign up again to resend.
-        </span>
-      </Banner>
     );
   }
 

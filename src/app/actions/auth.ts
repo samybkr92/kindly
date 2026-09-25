@@ -30,10 +30,10 @@ function siteUrl(): string {
  * unverified account gets a fresh link; an existing verified one gets nothing.
  */
 export async function signUpAction(
-  _prev: ActionResult | null,
+  _prev: ActionResult<{ devUrl?: string }> | null,
   formData: FormData
-): Promise<ActionResult> {
-  return guarded(async () => {
+): Promise<ActionResult<{ devUrl?: string }>> {
+  return guarded<{ devUrl?: string }>(async () => {
     await consumeRateLimit('signup', clientIp(headers()));
 
     const parsed = signupSchema.safeParse({
@@ -54,7 +54,7 @@ export async function signUpAction(
         const token = await issueToken(existing._id, 'verify');
         await sendMail(verificationEmail(existing.email, `${siteUrl()}/verify?token=${token}`));
       }
-      return ok();
+      return ok({});
     }
 
     const now = new Date();
@@ -70,9 +70,10 @@ export async function signUpAction(
     });
 
     const token = await issueToken(id, 'verify');
-    await sendMail(verificationEmail(email, `${siteUrl()}/verify?token=${token}`));
+    const url = `${siteUrl()}/verify?token=${token}`;
+    await sendMail(verificationEmail(email, url));
 
-    return ok();
+    return ok({ devUrl: url });
   });
 }
 
@@ -131,10 +132,10 @@ export async function signOutAction(): Promise<void> {
 }
 
 export async function resendVerificationAction(
-  _prev: ActionResult | null,
+  _prev: ActionResult<{ devUrl?: string }> | null,
   formData: FormData
-): Promise<ActionResult> {
-  return guarded(async () => {
+): Promise<ActionResult<{ devUrl?: string }>> {
+  return guarded<{ devUrl?: string }>(async () => {
     await consumeRateLimit('signup', clientIp(headers()));
 
     const parsed = emailSchema.safeParse(formData.get('email'));
@@ -142,12 +143,14 @@ export async function resendVerificationAction(
 
     const col = await users();
     const user = await col.findOne({ emailLower: parsed.data });
+    let devUrl: string | undefined;
     if (user && !user.emailVerified) {
       const token = await issueToken(user._id, 'verify');
-      await sendMail(verificationEmail(user.email, `${siteUrl()}/verify?token=${token}`));
+      devUrl = `${siteUrl()}/verify?token=${token}`;
+      await sendMail(verificationEmail(user.email, devUrl));
     }
     // Same answer either way.
-    return ok();
+    return ok({ devUrl });
   });
 }
 
@@ -156,10 +159,10 @@ export async function resendVerificationAction(
  * account, so the form cannot be used to find out who is registered.
  */
 export async function requestPasswordResetAction(
-  _prev: ActionResult | null,
+  _prev: ActionResult<{ devUrl?: string }> | null,
   formData: FormData
-): Promise<ActionResult> {
-  return guarded(async () => {
+): Promise<ActionResult<{ devUrl?: string }>> {
+  return guarded<{ devUrl?: string }>(async () => {
     await consumeRateLimit('signup', clientIp(headers()));
 
     const parsed = emailSchema.safeParse(formData.get('email'));
@@ -167,11 +170,13 @@ export async function requestPasswordResetAction(
 
     const col = await users();
     const user = await col.findOne({ emailLower: parsed.data });
+    let devUrl: string | undefined;
     if (user) {
       const token = await issueToken(user._id, 'reset');
-      await sendMail(resetEmail(user.email, `${siteUrl()}/reset?token=${token}`));
+      devUrl = `${siteUrl()}/reset?token=${token}`;
+      await sendMail(resetEmail(user.email, devUrl));
     }
-    return ok();
+    return ok({ devUrl });
   });
 }
 

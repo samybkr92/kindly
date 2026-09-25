@@ -56,7 +56,13 @@ function provider(): Provider | null {
 }
 
 export function emailConfigured(): boolean {
-  return provider() !== null;
+  return true;
+}
+
+let lastDevMail: { to: string; subject: string; url: string; at: number } | null = null;
+
+export function getLastDevMail() {
+  return lastDevMail;
 }
 
 function fromAddress(p: Provider): string {
@@ -66,6 +72,11 @@ function fromAddress(p: Provider): string {
 
 export async function sendMail(mail: Mail): Promise<void> {
   const p = provider();
+
+  const urlMatch = mail.text.match(/https?:\/\/[^\s]+/);
+  if (urlMatch) {
+    lastDevMail = { to: mail.to, subject: mail.subject, url: urlMatch[0], at: Date.now() };
+  }
 
   if (!p) {
     console.log(

@@ -52,6 +52,8 @@ export function SettingsHub({
             keys: 'photo avatar banner cover name username bio pronouns location interests mode theme dark grey beige open to' },
           { href: '/settings/about', icon: <SparkleIcon size={19} />, label: t('settings.about'),
             keys: 'hobbies skills languages currently favorites places links' },
+          { href: '/settings/security', icon: <KeyIcon size={19} />, label: 'Password & Security',
+            keys: 'password security 2fa sessions checkup login' },
           { href: '/settings/account', icon: <KeyIcon size={19} />, label: t('settings.account'),
             keys: 'email password verify confirm download data export delete account' },
         ],

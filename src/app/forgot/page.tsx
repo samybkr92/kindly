@@ -22,13 +22,7 @@ export default function ForgotPage() {
         </p>
       </div>
 
-      {on ? (
-        <ForgotForm />
-      ) : (
-        <Banner kind="info">
-          Password reset by email isn&rsquo;t switched on yet. Ask the site owner to reset it for you.
-        </Banner>
-      )}
+      <ForgotForm />
 
       <p className="text-sm text-muted">
         Remembered it?{' '}
