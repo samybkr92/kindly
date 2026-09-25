@@ -73,6 +73,8 @@ function GlassSwirl({ ids, shadow }: { ids: Ids; shadow: boolean }) {
 type MarkProps = {
   size?: number;
   className?: string;
+  animated?: boolean | 'pulse' | 'interactive' | 'spin';
+  onClick?: (e: React.MouseEvent<SVGElement | HTMLSpanElement>) => void;
 };
 
 /**
@@ -80,19 +82,41 @@ type MarkProps = {
  * appears inside the app, Instagram-style: no tile, no glass, just the mark
  * in the mode's ink. (The glass tile is the home-screen icon only.)
  */
-export function KindlyGlyph({ size = 28, className }: MarkProps) {
+export function KindlyGlyph({ size = 28, className, animated = true, onClick }: MarkProps) {
+  const animClass = animated === true || animated === 'interactive' 
+    ? 'k-logo-interactive' 
+    : animated === 'pulse' 
+    ? 'k-logo-pulse' 
+    : animated === 'spin' 
+    ? 'k-logo-spin-once' 
+    : '';
+
   return (
-    <svg width={size} height={size} viewBox="15 15 70 70" className={className} role="img" aria-label="kindly">
+    <svg 
+      width={size} 
+      height={size} 
+      viewBox="15 15 70 70" 
+      className={`${animClass} ${className ?? ''}`} 
+      role="img" 
+      aria-label="kindly"
+      onClick={onClick}
+    >
       <path d={MOTIF_PATH} fill="currentColor" />
     </svg>
   );
 }
 
 /** The glass swirl alone — for the launch screen. */
-export function KindlyMark({ size = 32, className }: MarkProps) {
+export function KindlyMark({ size = 32, className, animated = false }: MarkProps) {
   const ids = useIds();
+  const animClass = animated === true || animated === 'interactive' 
+    ? 'k-logo-interactive' 
+    : animated === 'pulse' 
+    ? 'k-logo-pulse' 
+    : '';
+
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={className} role="img" aria-label="kindly">
+    <svg width={size} height={size} viewBox="0 0 100 100" className={`${animClass} ${className ?? ''}`} role="img" aria-label="kindly">
       <defs>
         <SwirlDefs ids={ids} />
       </defs>
@@ -102,14 +126,20 @@ export function KindlyMark({ size = 32, className }: MarkProps) {
 }
 
 /** The logo: glass swirl on its black glass tile — the app icon, in the UI. */
-export function KindlyTile({ size = 40, className }: MarkProps) {
+export function KindlyTile({ size = 40, className, animated = true }: MarkProps) {
   const ids = useIds();
+  const animClass = animated === true || animated === 'interactive' 
+    ? 'k-logo-interactive' 
+    : animated === 'pulse' 
+    ? 'k-logo-pulse' 
+    : '';
+
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 100 100"
-      className={`shrink-0 ${className ?? ''}`}
+      className={`shrink-0 ${animClass} ${className ?? ''}`}
       role="img"
       aria-label="kindly"
     >
@@ -142,13 +172,14 @@ export function KindlyTile({ size = 40, className }: MarkProps) {
  * Glyph + wordmark lockup, flat in currentColor. The wordmark is live text so
  * it stays crisp and remains readable by screen readers.
  */
-export function KindlyLogo({ size = 30, className }: MarkProps) {
+export function KindlyLogo({ size = 30, className, animated = true }: MarkProps) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className ?? ''}`}>
-      <KindlyGlyph size={size} />
-      <span className="font-extrabold leading-none tracking-[-0.045em]" style={{ fontSize: size * 0.95 }}>
+    <span className={`inline-flex items-center gap-2 group cursor-pointer ${className ?? ''}`}>
+      <KindlyGlyph size={size} animated={animated} />
+      <span className="font-extrabold leading-none tracking-[-0.045em] transition-transform duration-300 group-hover:scale-105" style={{ fontSize: size * 0.95 }}>
         kindly
       </span>
     </span>
   );
 }
+

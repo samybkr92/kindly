@@ -538,17 +538,76 @@ h2.font-display {
   to { opacity: 0; }
 }
 
+/* ===========================================================================
+   Logo Interactive & Ambient Animations
+   =========================================================================== */
+
+.k-logo-interactive {
+  transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 300ms ease;
+  transform-origin: center center;
+}
+
+.k-logo-interactive:hover {
+  transform: scale(1.15) rotate(15deg);
+  filter: drop-shadow(0 4px 14px rgba(255, 255, 255, 0.22));
+}
+
+.k-logo-interactive:active {
+  transform: scale(0.9) rotate(-20deg);
+  transition-duration: 120ms;
+}
+
+.k-logo-pulse {
+  animation: k-logo-breathe 4s ease-in-out infinite alternate;
+  transform-origin: center center;
+}
+
+.k-logo-spin-once {
+  animation: k-logo-360-spin 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
+}
+
+@keyframes k-logo-breathe {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes k-logo-360-spin {
+  0% {
+    transform: scale(0.88) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.22) rotate(190deg);
+  }
+  100% {
+    transform: scale(1) rotate(360deg);
+  }
+}
+
 /* No motion: a still, finished frame. The redirect still fires on time, so
    nobody is held on a screen they cannot see progress on. */
 @media (prefers-reduced-motion: reduce) {
   .k-splash-mark,
   .k-splash-letter,
   .k-splash-leaving,
-  .k-splash-leaving .k-splash-stage {
+  .k-splash-leaving .k-splash-stage,
+  .k-logo-pulse,
+  .k-logo-spin-once {
     animation: none !important;
     opacity: 1;
     transform: none;
     filter: none;
+  }
+  .k-logo-interactive:hover,
+  .k-logo-interactive:active {
+    transform: none !important;
   }
 }
 

@@ -132,8 +132,15 @@ export function AppNav({
   // that wait made the move look like a jump). The real path takes over as
   // soon as it changes.
   const [tapped, setTapped] = useState<string | null>(null);
+  const [logoSpinning, setLogoSpinning] = useState(false);
   useEffect(() => setTapped(null), [pathname]);
   const here = tapped ?? pathname;
+
+  const handleLogoClick = (href = '/feed') => {
+    setTapped(href);
+    setLogoSpinning(true);
+    setTimeout(() => setLogoSpinning(false), 750);
+  };
 
   const isOn = (m: string) =>
     m.endsWith('/') ? here.startsWith(m) : here === m || here.startsWith(`${m}/`);
@@ -205,15 +212,14 @@ export function AppNav({
             )}
             <Link
               href="/feed"
-              onClick={() => setTapped('/feed')}
+              onClick={() => handleLogoClick('/feed')}
               aria-label={t('nav.homeLink')}
               ref={(el) => {
                 dock.tabs.current[0] = el;
               }}
-              className="k-nav-logo relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full
-                         transition-transform active:scale-90"
+              className="k-nav-logo relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
             >
-              <KindlyGlyph size={25} />
+              <KindlyGlyph size={25} animated={logoSpinning ? 'spin' : 'interactive'} />
             </Link>
             <ul className="relative z-10 ml-1 flex min-w-0 flex-1">
               {dockItems.map((item, i) => {
@@ -276,10 +282,11 @@ export function AppNav({
           )}
           <Link
             href="/feed"
+            onClick={() => handleLogoClick('/feed')}
             aria-label={t('nav.homeLink')}
             className="k-nav-logo relative z-10 flex h-[52px] w-[52px] items-center justify-center rounded-full"
           >
-            <KindlyGlyph size={28} />
+            <KindlyGlyph size={28} animated={logoSpinning ? 'spin' : 'interactive'} />
           </Link>
 
           <ul className="relative z-10 mt-auto flex w-full flex-col">
