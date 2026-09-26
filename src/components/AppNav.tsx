@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ThemePreset } from '@/lib/validation/schemas';
 import { useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n';
@@ -10,20 +10,16 @@ import { KindlyGlyph } from './Logo';
 import { ModeSwitch } from './ModeSwitch';
 import { Avatar } from './ui/primitives';
 import { HeartIcon, HomeIcon, MessageIcon, SearchIcon, SlidersIcon } from './ui/icons';
-import { ArchLine, type ArchGeometry } from './nav/CurvedBar';
 
 /**
  * Navigation, after the black Pinterest-redesign bar.
  *
  * Phones: a thick floating pill along the bottom — the kindly mark in its
- * own raised circle, then five tabs. A fine accent line comes out from
- * behind the mark, runs along the bottom of the bar and rises into an arch
- * around the tab you are on; pick another and the arch glides over to it.
- * The chosen tab's icon takes the accent colour with a dot beneath it. The
+ * own raised circle, then five tabs. The chosen tab uses the accent colour
+ * with a small dot beneath it. The
  * bar steps aside inside a conversation, where the composer owns the bottom.
  *
- * Wider screens: the same bar standing up as a rail on the left, its line
- * running down the left side and arching around the current place.
+ * Wider screens: the same bar standing up as a rail on the left.
  *
  * Every surface comes from mode tokens: black in dark, frosted glass in
  * grey, printed paper in beige.
@@ -62,51 +58,6 @@ function UnreadDot() {
   );
 }
 
-/**
- * Measures the bar (inside its border) and where each tab's centre sits
- * along it, again whenever the bar resizes.
- */
-function useTrack(axis: 'x' | 'y') {
-  const box = useRef<HTMLDivElement>(null);
-  const tabs = useRef<(HTMLElement | null)[]>([]);
-  const [track, setTrack] = useState<{ length: number; thickness: number; centers: number[]; sizes: number[] } | null>(
-    null
-  );
-
-  const measure = useCallback(() => {
-    const el = box.current;
-    if (!el) return;
-    const b = el.getBoundingClientRect();
-    const length = axis === 'x' ? el.clientWidth : el.clientHeight;
-    const thickness = axis === 'x' ? el.clientHeight : el.clientWidth;
-    if (!length) return;
-    const originX = b.left + el.clientLeft;
-    const originY = b.top + el.clientTop;
-    const rects = tabs.current.map((t) => t?.getBoundingClientRect() ?? null);
-    const centers = rects.map((r) =>
-      !r ? -1 : axis === 'x' ? r.left + r.width / 2 - originX : r.top + r.height / 2 - originY
-    );
-    const sizes = rects.map((r) => (!r ? 0 : axis === 'x' ? r.width : r.height));
-    setTrack((prev) =>
-      prev &&
-      prev.length === length &&
-      prev.thickness === thickness &&
-      prev.centers.every((c, i) => Math.abs(c - centers[i]) < 0.5)
-        ? prev
-        : { length, thickness, centers, sizes }
-    );
-  }, [axis]);
-
-  useLayoutEffect(() => {
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (box.current) ro.observe(box.current);
-    return () => ro.disconnect();
-  }, [measure]);
-
-  return { box, tabs, track };
-}
-
 export function AppNav({
   username,
   avatarUrl,
@@ -127,10 +78,8 @@ export function AppNav({
   const pathname = usePathname();
   const own = `/u/${username}`;
 
-  // The tab you tap is "on" at once, so the arch starts gliding the moment
-  // your finger lifts rather than after the next page has loaded (on a phone
-  // that wait made the move look like a jump). The real path takes over as
-  // soon as it changes.
+  // The tab you tap is selected immediately, so the active state feels
+  // responsive even while the next page is loading.
   const [tapped, setTapped] = useState<string | null>(null);
   const [logoSpinning, setLogoSpinning] = useState(false);
   useEffect(() => setTapped(null), [pathname]);
@@ -165,35 +114,6 @@ export function AppNav({
   const label = (k: Key) => t(`nav.${k}` as MessageKey);
   const inboxLabel = unread > 0 ? t('nav.inboxUnread', { n: unread }) : label('inbox');
 
-  const dock = useTrack('x');
-  const rail = useTrack('y');
-
-  // Dock: tab 0 is the logo (the line starts behind it); tabs 1–5 the items.
-  const dockGeo: ArchGeometry | null = dock.track
-    ? {
-        length: dock.track.length,
-        thickness: dock.track.thickness,
-        item: dock.track.sizes[1] || 56,
-        // Starts at the logo disc's edge, as if coming out from behind it.
-        from: dock.track.centers[0] + 18,
-        to: dock.track.length - dock.track.thickness / 2,
-        wrapEnd: true,
-        fadeIn: 8,
-        fadeOut: 22,
-      }
-    : null;
-  const railGeo: ArchGeometry | null = rail.track
-    ? {
-        length: rail.track.length,
-        thickness: rail.track.thickness,
-        item: rail.track.sizes[0] || 56,
-        from: rail.track.centers[0] - 64,
-        to: rail.track.centers[railItems.length - 1] + 64,
-        fadeIn: 30,
-        fadeOut: 30,
-      }
-    : null;
-
   return (
     <>
       {/* ---- Phone: bottom bar ---- */}
@@ -204,19 +124,12 @@ export function AppNav({
           style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
         >
           <div
-            ref={dock.box}
             className="k-dock k-navbar pointer-events-auto relative flex h-[70px] w-full max-w-[460px] items-center rounded-full pl-[7px] pr-5"
           >
-            {dockGeo && (
-              <ArchLine geometry={dockGeo} center={dockActive >= 0 ? dock.track!.centers[dockActive + 1] : null} />
-            )}
             <Link
               href="/feed"
               onClick={() => handleLogoClick('/feed')}
               aria-label={t('nav.homeLink')}
-              ref={(el) => {
-                dock.tabs.current[0] = el;
-              }}
               className="k-nav-logo relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
             >
               <KindlyGlyph size={25} animated={logoSpinning ? 'spin' : 'interactive'} />
@@ -228,9 +141,6 @@ export function AppNav({
                   <li
                     key={item.key}
                     className="min-w-0 flex-1"
-                    ref={(el) => {
-                      dock.tabs.current[i + 1] = el;
-                    }}
                   >
                     <Link
                       href={item.href}
@@ -240,8 +150,8 @@ export function AppNav({
                       className="flex h-[68px] flex-col items-center justify-center"
                     >
                       <span
-                        className={`relative transition-[color,transform] duration-300 ${
-                          on ? 'scale-[1.06] text-[rgb(var(--k-nav-accent))]' : 'text-muted'
+                        className={`relative ${
+                          on ? 'text-[rgb(var(--k-nav-accent))]' : 'text-muted'
                         }`}
                       >
                         <ItemIcon k={item.key} avatarUrl={avatarUrl} displayName={displayName} on={on} size={22} />
@@ -249,7 +159,7 @@ export function AppNav({
                       </span>
                       <span
                         aria-hidden
-                        className="mt-[2px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-nav-accent))] transition-[transform,opacity] duration-300"
+                        className="mt-[2px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-nav-accent))]"
                         style={{ transform: on ? 'scale(1)' : 'scale(0)', opacity: on ? 1 : 0 }}
                       />
                       <span
@@ -274,12 +184,8 @@ export function AppNav({
         className="k-nozoom pointer-events-none fixed bottom-3 left-3 top-3 z-40 hidden w-[76px] sm:block"
       >
         <div
-          ref={rail.box}
-          className="k-dock k-navbar pointer-events-auto relative flex h-full w-full flex-col items-center rounded-[38px] py-5"
-        >
-          {railGeo && (
-            <ArchLine vertical geometry={railGeo} center={railActive >= 0 ? rail.track!.centers[railActive] : null} />
-          )}
+            className="k-dock k-navbar pointer-events-auto relative flex h-full w-full flex-col items-center rounded-[38px] py-5"
+          >
           <Link
             href="/feed"
             onClick={() => handleLogoClick('/feed')}
@@ -296,27 +202,24 @@ export function AppNav({
                 <li
                   key={item.key}
                   className="group relative"
-                  ref={(el) => {
-                    rail.tabs.current[i] = el;
-                  }}
                 >
                   <Link
                     href={item.href}
                     onClick={() => setTapped(item.href)}
                     aria-current={on ? 'page' : undefined}
                     aria-label={item.key === 'inbox' ? inboxLabel : label(item.key)}
-                    className={`flex h-14 flex-col items-center justify-center transition-colors duration-300 ${
+                    className={`flex h-14 flex-col items-center justify-center transition-colors ${
                       on ? 'text-[rgb(var(--k-nav-accent))]' : 'text-muted hover:text-ink'
                     }`}
                   >
-                    <span className={`relative transition-transform duration-300 ${on ? 'scale-[1.06]' : ''}`}>
+                    <span className="relative">
                       <ItemIcon k={item.key} avatarUrl={avatarUrl} displayName={displayName} on={on} size={24} />
                       {item.key === 'inbox' && unread > 0 && <UnreadDot />}
                       {item.key === 'activity' && activity && <UnreadDot />}
                     </span>
                     <span
                       aria-hidden
-                      className="mt-[4px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-nav-accent))] transition-[transform,opacity] duration-300"
+                      className="mt-[4px] h-[4px] w-[4px] rounded-full bg-[rgb(var(--k-nav-accent))]"
                       style={{ transform: on ? 'scale(1)' : 'scale(0)', opacity: on ? 1 : 0 }}
                     />
                   </Link>
