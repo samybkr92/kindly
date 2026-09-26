@@ -1,10 +1,6 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getSessionUserId } from '@/lib/auth/session';
 import { Splash } from './Splash';
-
-/** Set by the splash once it has played; while it lasts, launches skip it. */
-const SPLASH_COOKIE = 'k_splash';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +19,5 @@ export const dynamic = 'force-dynamic';
 export default async function LaunchPage() {
   const userId = await getSessionUserId();
   const next = userId ? '/feed' : '/login';
-  // Seen it recently: straight in, no animation and no extra client hop.
-  if (cookies().get(SPLASH_COOKIE)) redirect(next);
-  return <Splash next={next} cookie={SPLASH_COOKIE} />;
+  return <Splash next={next} />;
 }
