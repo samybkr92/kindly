@@ -197,6 +197,11 @@ html:has([data-app-theme]) body::before {
 
 /* The floating nav pill and anything built like it. */
 .k-dock {
+  /* Keep the navigation layer on one compositor surface. Tab changes update
+     only color and text; the bar itself must never translate or resize. */
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  contain: layout paint;
   background: var(--k-dock-bg);
   border: 1px solid var(--k-dock-border);
   box-shadow: var(--k-dock-shadow);
