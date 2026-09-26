@@ -48,7 +48,7 @@ export function PostFeed({
       ) : layout === 'masonry' ? (
         // CSS columns: each pin keeps its own height, Pinterest-style, with
         // no layout script and no measuring.
-        <div className="columns-2 gap-3 sm:gap-4 lg:columns-3 xl:columns-4">
+        <div className="columns-1 gap-4 sm:columns-2 sm:gap-5 lg:columns-2 xl:columns-3">
           {items.map((p) => <PinTile key={p.id} post={p} />)}
         </div>
       ) : (

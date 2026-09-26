@@ -37,13 +37,14 @@ function el(): HTMLAudioElement {
   return audio;
 }
 
-export function playSong(id: string, url: string, opts: { restart?: boolean } = {}): void {
+export function playSong(id: string, url: string, opts: { restart?: boolean; startAtSec?: number } = {}): void {
   const a = el();
   if (current !== id || a.src !== url) {
     a.src = url;
     current = id;
+    if (opts.startAtSec) a.currentTime = opts.startAtSec;
   } else if (opts.restart) {
-    a.currentTime = 0;
+    a.currentTime = opts.startAtSec ?? 0;
   }
   // Ease in rather than blast.
   a.volume = 0.15;

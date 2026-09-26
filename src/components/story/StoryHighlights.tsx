@@ -69,6 +69,8 @@ export function StoryHighlights({
               mediaUrl: s.mediaUrl,
               mediaType: s.mediaType,
               song: null,
+              songStartSec: 0,
+              overlays: [],
               createdAt: s.createdAt,
               expiresAt: new Date(Date.now() + 86400000).toISOString(),
             })),

@@ -4,6 +4,7 @@ import { profiles, stories } from '../collections';
 import { toPublicStory, type PublicStory } from '../dto';
 import { AuthzError, assertOwner, blockedIdsFor } from '@/lib/auth/guards';
 import type { Song } from '@/lib/music/types';
+import type { MediaOverlay } from '@/lib/media/overlays';
 
 /**
  * Stories.
@@ -70,7 +71,7 @@ export async function getStoryRings(
 
 export async function createStory(
   authorId: ObjectId,
-  input: { mediaUrl: string; mediaType: 'image' | 'video'; song?: Song | null }
+  input: { mediaUrl: string; mediaType: 'image' | 'video'; song?: Song | null; songStartSec?: number; overlays?: MediaOverlay[] }
 ): Promise<string> {
   const col = await stories();
   const now = new Date();
@@ -82,6 +83,8 @@ export async function createStory(
     mediaUrl: input.mediaUrl,
     mediaType: input.mediaType,
     ...(input.song ? { song: input.song } : {}),
+    ...(input.song ? { songStartSec: Math.max(0, Math.min(30, Math.floor(input.songStartSec ?? 0))) } : {}),
+    ...(input.overlays?.length ? { overlays: input.overlays.slice(0, 12) } : {}),
     createdAt: now,
     expiresAt: new Date(now.getTime() + STORY_LIFETIME_MS),
   });
@@ -116,5 +119,3 @@ export async function getUserArchivedStories(authorId: ObjectId): Promise<Public
 
   return docs.map((d) => toPublicStory(d, author));
 }
-
-

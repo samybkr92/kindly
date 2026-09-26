@@ -108,15 +108,16 @@ export function SongSpeaker({ song }: { song: Song }) {
  * sticker with the cover, title and artist. The sticker is also the switch,
  * for the times a browser holds sound back until you tap.
  */
-export function StorySong({ song }: { song: Song }) {
+export function StorySong({ song, startAtSec = 0, x = 50, y = 82, hidden = false }: { song: Song; startAtSec?: number; x?: number; y?: number; hidden?: boolean }) {
   const t = useT();
   const playing = useSongPlaying(song.id);
 
   useEffect(() => {
-    playSong(song.id, song.preview, { restart: true });
+    playSong(song.id, song.preview, { restart: true, startAtSec });
     return () => pauseSong(song.id);
-  }, [song.id, song.preview]);
+  }, [song.id, song.preview, startAtSec]);
 
+  if (hidden) return null;
   return (
     <button
       type="button"
@@ -126,7 +127,8 @@ export function StorySong({ song }: { song: Song }) {
         else playSong(song.id, song.preview);
       }}
       aria-label={t(playing ? 'music.pause' : 'music.play', { title: song.title })}
-      className="k-chip-photo absolute bottom-5 left-1/2 z-10 flex max-w-[78%] -translate-x-1/2 items-center gap-3 rounded-2xl p-2 pr-4 text-left text-white shadow-2xl"
+      className="k-chip-photo absolute z-10 flex max-w-[78%] -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-2xl p-2 pr-4 text-left text-white shadow-2xl"
+      style={{ left: `${x}%`, top: `${y}%` }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={song.artwork} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl object-cover" />

@@ -13,6 +13,8 @@ import { useT } from '@/lib/i18n/client';
 import { SongPicker } from '@/components/music/SongPicker';
 import { SongChip } from '@/components/music/bits';
 import { MusicIcon } from '@/components/ui/icons-more';
+import { OverlayEditor } from '@/components/media/OverlayEditor';
+import type { MediaOverlay } from '@/lib/media/overlays';
 
 type Mode = 'post' | 'story';
 
@@ -25,6 +27,8 @@ export function ComposeForm() {
   const [caption, setCaption] = useState('');
   const [song, setSong] = useState<Song | null>(null);
   const [picking, setPicking] = useState(false);
+  const [songStartSec, setSongStartSec] = useState(0);
+  const [overlays, setOverlays] = useState<MediaOverlay[]>([]);
 
   // Leaving the page stops a song still playing from the preview.
   useEffect(() => () => pauseSong(), []);
@@ -64,6 +68,7 @@ export function ComposeForm() {
             onClick={() => {
               setMode(m);
               setMedia([]);
+              setOverlays([]);
             }}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
               mode === m ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
@@ -92,6 +97,13 @@ export function ComposeForm() {
       ))}
       </div>
 
+      {media[0] && (
+        <div className="relative">
+          <OverlayEditor mediaUrl={media[0].url} mediaType={media[0].mediaType} song={song} songStartSec={songStartSec} overlays={overlays} onChange={setOverlays} />
+          <input type="hidden" name="overlays" value={JSON.stringify(overlays)} />
+        </div>
+      )}
+
       <div className="flex flex-col gap-5 lg:sticky lg:top-32">
 
       {mode === 'post' && (
@@ -107,14 +119,16 @@ export function ComposeForm() {
             />
           </Field>
 
-          <Field label="Tags" hint="Comma separated, up to 10.">
-            <Input name="tags" placeholder="film photography, portra400" />
+          <Field label="Hashtags" hint="Add up to 10; separate with spaces or commas.">
+            <Input name="tags" placeholder="#filmphotography #portra400" />
           </Field>
         </>
       )}
 
       {/* A song on the post or story, picked from the catalogue. */}
       {song && <input type="hidden" name="songId" value={song.id} />}
+      {mode === 'story' && song && <input type="hidden" name="songStartSec" value={songStartSec} />}
+      {mode === 'story' && song && <label className="block rounded-2xl border border-line bg-surface px-3 py-2 text-[12px] text-muted">Song clip: {songStartSec}s–{songStartSec + 15}s<input aria-label="Choose song clip start" className="mt-1 w-full accent-current" type="range" min="0" max="15" value={songStartSec} onChange={(e) => setSongStartSec(Number(e.target.value))} /></label>}
       {song ? (
         <SongChip
           song={song}
@@ -122,6 +136,7 @@ export function ComposeForm() {
           onRemove={() => {
             pauseSong(song.id);
             setSong(null);
+            setOverlays((current) => current.filter((o) => o.kind !== 'song'));
           }}
         />
       ) : (
@@ -141,6 +156,7 @@ export function ComposeForm() {
         <SongPicker
           onPick={(s) => {
             setSong(s);
+            setOverlays((current) => current.some((o) => o.kind === 'song') ? current : [...current, { id: `song-${s.id}`, kind: 'song', value: s.title, x: 50, y: 78 }]);
             setPicking(false);
           }}
           onClose={() => setPicking(false)}

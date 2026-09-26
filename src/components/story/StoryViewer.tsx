@@ -5,6 +5,7 @@ import type { StoryRing } from '@/lib/db/repositories/stories';
 import { replyToStoryAction } from '@/app/actions/messages';
 import { deleteStoryAction } from '@/app/actions/posts';
 import { StorySong } from '@/components/music/PostSong';
+import { OverlayLayer } from '@/components/media/OverlayEditor';
 import { Avatar } from '@/components/ui/primitives';
 import { CloseIcon } from '@/components/ui/icons';
 import { TrashIcon } from '@/components/ui/icons-more';
@@ -175,6 +176,8 @@ export function StoryViewer({
           </span>
         )}
 
+        {story && <OverlayLayer overlays={story.overlays} />}
+
         {isOwner && story && (
           <button
             type="button"
@@ -251,7 +254,7 @@ export function StoryViewer({
           onPointerLeave={() => setPaused(false)}
         />
 
-        {story?.song && <StorySong key={story.id} song={story.song} />}
+        {story?.song && <StorySong key={story.id} song={story.song} startAtSec={story.songStartSec} x={story.overlays.find((o) => o.kind === 'song')?.x} y={story.overlays.find((o) => o.kind === 'song')?.y} hidden={story.overlays.find((o) => o.kind === 'song')?.hidden} />}
       </div>
 
       {/* Owner: viewer count badge */}

@@ -77,7 +77,7 @@ export async function uploadMedia(
   if (isVideo && kind !== 'post' && kind !== 'story' && kind !== 'message') {
     throw new UploadError('That field only takes images.');
   }
-  if (isVideo) await assertVideoDuration(file, 90);
+  if (isVideo) await assertVideoDuration(file, kind === 'story' ? 45 : 90);
 
   onProgress?.(5);
 

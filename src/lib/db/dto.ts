@@ -5,6 +5,7 @@ import type {
   AchievementDoc, BoardDoc, CommentDoc, ConversationDoc,
   MediaItem, MessageDoc, PostDoc, ProfileAbout, ProfileDoc, ReportDoc, StoryDoc, ThemePreset,
 } from './types';
+import type { MediaOverlay } from '@/lib/media/overlays';
 
 /**
  * Data transfer objects.
@@ -65,6 +66,7 @@ export interface PublicPost {
   media: MediaItem[];
   songUrl: string | null;
   song: Song | null;
+  overlays: MediaOverlay[];
   tags: string[];
   /** Public by design — Kindly does not hide these. */
   likeCount: number;
@@ -85,6 +87,8 @@ export interface PublicStory {
   mediaUrl: string;
   mediaType: 'image' | 'video';
   song: Song | null;
+  songStartSec: number;
+  overlays: MediaOverlay[];
   createdAt: string;
   expiresAt: string;
 }
@@ -217,6 +221,7 @@ export function toPublicPost(
       : [{ url: post.mediaUrl, type: post.mediaType }],
     songUrl: post.songUrl ?? null,
     song: post.song ?? null,
+    overlays: post.overlays ?? [],
     tags: post.tags,
     likeCount: post.likeCount,
     repostCount: post.repostCount,
@@ -236,6 +241,8 @@ export function toPublicStory(s: StoryDoc, author: ProfileDoc): PublicStory {
     mediaUrl: s.mediaUrl,
     mediaType: s.mediaType,
     song: s.song ?? null,
+    songStartSec: s.songStartSec ?? 0,
+    overlays: s.overlays ?? [],
     createdAt: s.createdAt.toISOString(),
     expiresAt: s.expiresAt.toISOString(),
   };

@@ -15,6 +15,7 @@ import { deleteMedia, mediaIdFromUrl, resolveOwnMedia } from '@/lib/media/storag
 import { guarded, ok, fail, type ActionResult } from './_result';
 import { lookupSong } from '@/lib/music/itunes';
 import type { Song } from '@/lib/music/types';
+import { parseOverlays } from '@/lib/media/overlays';
 
 /** The song picked in the music picker: only its id comes from the browser;
  *  everything else is fetched from the catalogue here. */
@@ -41,7 +42,10 @@ export async function createPostAction(
       caption: String(formData.get('caption') ?? ''),
       media: urls.map((url, i) => ({ url, type: types[i] ?? '' })),
       songUrl: String(formData.get('songUrl') ?? '') || null,
-      tags: tagsRaw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean),
+      tags: tagsRaw.split(',').flatMap((part) => {
+        const hashtags = part.match(/#[\p{L}\p{N}_-]+/gu);
+        return (hashtags ?? [part]).map((tag) => tag.trim().replace(/^#/, '').toLowerCase()).filter(Boolean);
+      }),
     });
     if (!parsed.success) {
       const first = parsed.error.errors[0];
@@ -65,6 +69,7 @@ export async function createPostAction(
       songUrl: parsed.data.songUrl ?? null,
       song,
       tags: parsed.data.tags,
+      overlays: parseOverlays(String(formData.get('overlays') ?? '')),
     });
 
     revalidatePath('/feed');
@@ -168,10 +173,15 @@ export async function createStoryAction(
     await consumeRateLimit('post', userId.toHexString());
 
     const parsed = z
-      .object({ mediaUrl: mediaUrlSchema, mediaType: z.enum(['image', 'video']) })
+      .object({
+        mediaUrl: mediaUrlSchema,
+        mediaType: z.enum(['image', 'video']),
+        songStartSec: z.coerce.number().int().min(0).max(30).default(0),
+      })
       .safeParse({
         mediaUrl: String(formData.get('mediaUrl') ?? ''),
         mediaType: String(formData.get('mediaType') ?? ''),
+        songStartSec: formData.get('songStartSec') ?? 0,
       });
     if (!parsed.success) return fail('Choose a photo or video first.');
 
@@ -183,7 +193,13 @@ export async function createStoryAction(
     if (song === 'missing') return fail('That song is not available any more. Pick another one.');
 
     const { createStory } = await import('@/lib/db/repositories/stories');
-    await createStory(userId, { mediaUrl: media.url, mediaType: media.type, song });
+    await createStory(userId, {
+      mediaUrl: media.url,
+      mediaType: media.type,
+      song,
+      songStartSec: parsed.data.songStartSec,
+      overlays: parseOverlays(String(formData.get('overlays') ?? '')),
+    });
 
     revalidatePath('/feed');
     return ok();
@@ -204,4 +220,3 @@ export async function deleteStoryAction(storyId: string): Promise<ActionResult> 
     return ok();
   });
 }
-

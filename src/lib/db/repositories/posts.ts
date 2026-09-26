@@ -10,6 +10,7 @@ import {
   AuthzError, assertCanSeeAuthor, assertOwner, blockedIdsFor, privateHiddenFor, visibleAuthorFilter,
 } from '@/lib/auth/guards';
 import type { MediaItem, PostDoc, ProfileDoc } from '../types';
+import type { MediaOverlay } from '@/lib/media/overlays';
 
 /**
  * Posts, likes, reposts and comments.
@@ -285,6 +286,7 @@ export async function createPost(
     media: MediaItem[];
     songUrl?: string | null;
     song?: Song | null;
+    overlays?: MediaOverlay[];
     tags: string[];
   }
 ): Promise<string> {
@@ -300,6 +302,7 @@ export async function createPost(
     media: input.media,
     ...(input.songUrl ? { songUrl: input.songUrl } : {}),
     ...(input.song ? { song: input.song } : {}),
+    ...(input.overlays?.length ? { overlays: input.overlays.slice(0, 12) } : {}),
     tags: input.tags,
     likeCount: 0,
     repostCount: 0,

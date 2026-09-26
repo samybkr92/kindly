@@ -4,6 +4,7 @@ import { Avatar } from './ui/primitives';
 import { HeartIcon, PinIcon, PlayIcon } from './ui/icons';
 import { MusicIcon } from './ui/icons-more';
 import { sized } from '@/lib/media/src';
+import { OverlayLayer } from './media/OverlayEditor';
 
 /**
  * Compact renderings of a post for grids. The cover stands in for the whole
@@ -61,6 +62,7 @@ export function PostTile({ post }: { post: PublicPost }) {
         width={190}
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
       />
+      <OverlayLayer overlays={post.overlays} />
       <Badge post={post} />
       {post.pinned && (
         <span
@@ -87,9 +89,10 @@ export function PinTile({ post }: { post: PublicPost }) {
       >
         <Cover
           post={post}
-          width={280}
-          className="block min-h-[120px] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          width={640}
+          className="block min-h-[220px] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
+        <OverlayLayer overlays={post.overlays} />
         <Badge post={post} />
         <span
           className="absolute inset-x-0 bottom-0 flex items-center justify-end gap-1 bg-gradient-to-t

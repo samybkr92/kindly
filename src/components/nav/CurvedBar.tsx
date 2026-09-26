@@ -172,9 +172,8 @@ export function ArchLine({
   // With no tab chosen the arch sinks where it stood.
   const lastCenter = useRef(center ?? geometry.from);
   if (center !== null) lastCenter.current = center;
-  const at = useGlide(lastCenter.current);
-  const shown = useGlide(center === null ? 0 : 1);
-  const { line, tab, endAt, fadeOut } = paths(geometry, at.value, at.speed, vertical, shown.value);
+  const shownValue = center === null ? 0 : 1;
+  const { line, tab, endAt, fadeOut } = paths(geometry, lastCenter.current, 0, vertical, shownValue);
 
   const size = vertical
     ? { width: geometry.thickness, height: geometry.length }
@@ -208,7 +207,7 @@ export function ArchLine({
           <rect width={size.width} height={size.height} rx={geometry.thickness / 2} />
         </clipPath>
       </defs>
-      <path d={tab} fill={`url(#t${id})`} opacity={shown.value} clipPath={`url(#c${id})`} />
+      <path d={tab} fill={`url(#t${id})`} opacity={shownValue} clipPath={`url(#c${id})`} />
       <path
         d={line}
         fill="none"

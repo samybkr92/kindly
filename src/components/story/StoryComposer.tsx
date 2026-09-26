@@ -6,15 +6,16 @@ import type { Song } from '@/lib/music/types';
 import { createStoryAction } from '@/app/actions/posts';
 import { uploadMedia, UploadError } from '@/lib/media/upload-client';
 import { ASPECTS, type EditState } from '@/lib/media/image-edit';
-import { pauseSong } from '@/lib/client/music';
+import { pauseSong, playSong } from '@/lib/client/music';
 import { useT } from '@/lib/i18n/client';
 import { ImageEditor } from '@/components/media/ImageEditor';
 import { SongPicker } from '@/components/music/SongPicker';
-import { StorySong } from '@/components/music/PostSong';
 import { SongChip } from '@/components/music/bits';
 import { Avatar } from '@/components/ui/primitives';
 import { CloseIcon, SlidersIcon } from '@/components/ui/icons';
 import { MusicIcon } from '@/components/ui/icons-more';
+import { OverlayEditor } from '@/components/media/OverlayEditor';
+import type { MediaOverlay } from '@/lib/media/overlays';
 
 /** A story being prepared: the picked file, and any edit made to it. */
 export type Draft = {
@@ -49,8 +50,16 @@ export function StoryComposer({
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [song, setSong] = useState<Song | null>(null);
+  const [songStartSec, setSongStartSec] = useState(0);
   const [picking, setPicking] = useState(false);
+  const [overlays, setOverlays] = useState<MediaOverlay[]>([]);
   const sharing = progress !== null;
+
+  useEffect(() => {
+    if (!song) return;
+    playSong(song.id, song.preview, { restart: true, startAtSec: songStartSec });
+    return () => pauseSong(song.id);
+  }, [song, songStartSec]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,6 +78,8 @@ export function StoryComposer({
       fd.set('mediaUrl', uploaded.url);
       fd.set('mediaType', uploaded.mediaType);
       if (song) fd.set('songId', song.id);
+      if (song) fd.set('songStartSec', String(songStartSec));
+      fd.set('overlays', JSON.stringify(overlays));
       const res = await createStoryAction(null, fd);
       if (!res.ok) throw new UploadError(res.error);
       pauseSong();
@@ -135,6 +146,7 @@ export function StoryComposer({
         <SongPicker
           onPick={(s) => {
             setSong(s);
+            setOverlays((current) => current.some((o) => o.kind === 'song') ? current : [...current, { id: `song-${s.id}`, kind: 'song', value: s.title, x: 50, y: 78 }]);
             setPicking(false);
           }}
           onClose={() => setPicking(false)}
@@ -142,23 +154,16 @@ export function StoryComposer({
       )}
 
       <div className="relative mx-auto flex w-full max-w-md flex-1 items-center justify-center overflow-hidden px-2">
-        {draft.isVideo ? (
-          <video
-            src={draft.preview}
-            className="max-h-full max-w-full rounded-2xl object-contain"
-            autoPlay
-            loop
-            muted
-            playsInline
-          />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={draft.preview} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
-        )}
-        {song && <StorySong key={song.id} song={song} />}
+        <OverlayEditor mediaUrl={draft.preview} mediaType={draft.isVideo ? 'video' : 'image'} song={song} songStartSec={songStartSec} overlays={overlays} onChange={setOverlays} editable dark />
       </div>
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-2 px-4 py-4">
+        {song && (
+          <label className="block rounded-2xl bg-white/10 px-4 py-3 text-[13px]">
+            <span className="flex justify-between"><span>Song clip</span><span>{songStartSec}s–{songStartSec + 15}s</span></span>
+            <input aria-label="Choose song clip start" className="mt-2 w-full accent-white" type="range" min="0" max="15" step="1" value={songStartSec} onChange={(e) => setSongStartSec(Number(e.target.value))} />
+          </label>
+        )}
         {song && (
           <SongChip
             tone="photo"
@@ -167,6 +172,7 @@ export function StoryComposer({
             onRemove={() => {
               pauseSong(song.id);
               setSong(null);
+              setOverlays((current) => current.filter((o) => o.kind !== 'song'));
             }}
           />
         )}

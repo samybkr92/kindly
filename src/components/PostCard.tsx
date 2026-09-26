@@ -17,6 +17,7 @@ import { CommentIcon, HeartIcon, MoreIcon, RepostIcon } from './ui/icons';
 import { ChartIcon } from './ui/icons-more';
 import { ReactionPicker } from './ReactionPicker';
 import { PostInsightsModal } from './PostInsightsModal';
+import { OverlayLayer } from './media/OverlayEditor';
 
 /**
  * A post in the feed. Likes and reposts are public in Kindly, so the counts are
@@ -115,6 +116,7 @@ export function PostCard({
           glass, which stays legible on any picture in any mode. */}
       <div className="relative" onPointerUp={onMediaTap}>
         <MediaCarousel media={post.media} alt={post.caption ?? ''} />
+        <OverlayLayer overlays={post.overlays} song={post.song} />
 
         {burst > 0 && (
           <span

@@ -3,6 +3,7 @@ import type {
 } from '../validation/schemas';
 import type { ObjectId } from 'mongodb';
 import type { Song } from '@/lib/music/types';
+import type { MediaOverlay } from '@/lib/media/overlays';
 
 /**
  * Document shapes for every Kindly collection.
@@ -157,6 +158,7 @@ export interface PostDoc {
   songUrl?: string;
   /** A song from the catalogue, chosen in the music picker. */
   song?: Song;
+  overlays?: MediaOverlay[];
   tags: string[];
   /** Public by design. */
   likeCount: number;
@@ -171,6 +173,8 @@ export interface StoryDoc {
   mediaUrl: string;
   mediaType: MediaType;
   song?: Song;
+  songStartSec?: number;
+  overlays?: MediaOverlay[];
   createdAt: Date;
   /** A TTL index on this field makes Mongo delete the row itself. */
   expiresAt: Date;
