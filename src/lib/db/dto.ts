@@ -137,6 +137,7 @@ export interface PublicConversation {
   lastMessageAt: string;
   unreadCount: number;
   preview: string | null;
+  isRequest?: boolean;
 }
 
 export interface PublicReport {
@@ -302,7 +303,8 @@ export function toPublicConversation(
   c: ConversationDoc,
   other: ProfileDoc,
   unreadCount: number,
-  preview: string | null
+  preview: string | null,
+  isRequest = false
 ): PublicConversation {
   return {
     id: c._id.toHexString(),
@@ -310,6 +312,7 @@ export function toPublicConversation(
     lastMessageAt: c.lastMessageAt.toISOString(),
     unreadCount,
     preview,
+    isRequest,
   };
 }
 

@@ -41,6 +41,7 @@ export default async function ConversationPage({
       other={meta.other}
       blocked={meta.blocked}
       vibe={meta.vibe}
+      isRequest={meta.isRequest}
     />
   );
 }

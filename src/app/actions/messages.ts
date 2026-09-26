@@ -182,3 +182,15 @@ export async function logCallAction(
     return ok(line);
   });
 }
+
+export async function deleteConversationAction(conversationId: string): Promise<ActionResult> {
+  return guarded(async () => {
+    const userId = await requireUserId();
+    const id = toObjectId(conversationId);
+    if (!id) return fail('Conversation not found.');
+    const { deleteConversation } = await import('@/lib/db/repositories/messages');
+    await deleteConversation(id, userId);
+    revalidatePath('/messages');
+    return ok();
+  });
+}

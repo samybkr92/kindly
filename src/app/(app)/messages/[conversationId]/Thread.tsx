@@ -6,7 +6,7 @@ import type { ProfileMini, PublicMessage } from '@/lib/db/dto';
 import type { VibeId } from '@/lib/validation/schemas';
 import { VIBES, vibeChrome } from '@/lib/chat/vibes';
 import {
-  loadOlderMessagesAction, markReadAction, sendMessageAction, setVibeAction,
+  deleteConversationAction, loadOlderMessagesAction, markReadAction, sendMessageAction, setVibeAction,
   toggleMessageHeartAction, unsendMessageAction,
 } from '@/app/actions/messages';
 import { useCall } from '@/components/call/CallProvider';
@@ -41,15 +41,18 @@ const order = (list: ChatItem[]) =>
  * scrolls — the header and the composer never move, keyboard open or not.
  */
 export function Thread({
-  conversationId, initial, other, blocked, vibe: initialVibe,
+  conversationId, initial, other, blocked, vibe: initialVibe, isRequest = false,
 }: {
   conversationId: string;
   initial: PublicMessage[];
   other: ProfileMini;
   blocked: boolean;
   vibe: VibeId;
+  isRequest?: boolean;
 }) {
   const [items, setItems] = useState<ChatItem[]>(initial);
+  const [acceptedRequest, setAcceptedRequest] = useState(!isRequest);
+  const [deletingRequest, setDeletingRequest] = useState(false);
   const [vibeId, setVibeId] = useState<VibeId>(initialVibe);
   const [live, setLive] = useState(true);
   const [liveUnsupported, setLiveUnsupported] = useState(false);
@@ -574,6 +577,34 @@ export function Thread({
           <p className="py-3 text-center text-sm" style={{ color: chrome.muted }}>
             You can&rsquo;t message this account.
           </p>
+        ) : !acceptedRequest ? (
+          <div className="mx-auto max-w-xl rounded-2xl p-4 text-center shadow-lg border border-line bg-surface/95 backdrop-blur-md">
+            <p className="text-[14.5px] font-bold text-ink">Message Request</p>
+            <p className="mt-1 text-[13px] text-muted">
+              Do you want to allow @{other.username} to send you messages? They won&rsquo;t know you&rsquo;ve seen it until you accept.
+            </p>
+            <div className="mt-3 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={deletingRequest}
+                onClick={async () => {
+                  setDeletingRequest(true);
+                  await deleteConversationAction(conversationId);
+                  window.location.href = '/messages';
+                }}
+                className="rounded-full border border-red-500/40 px-5 py-2 text-[13.5px] font-semibold text-red-500 transition hover:bg-red-500/10 active:scale-95 disabled:opacity-50"
+              >
+                {deletingRequest ? 'Deleting…' : 'Delete'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAcceptedRequest(true)}
+                className="rounded-full bg-ink px-6 py-2 text-[13.5px] font-semibold text-bg transition active:scale-95"
+              >
+                Accept
+              </button>
+            </div>
+          </div>
         ) : (
           <Composer
             ref={composer}

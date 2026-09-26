@@ -362,29 +362,20 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     const nextFacing: FacingMode = c.facingMode === 'user' ? 'environment' : 'user';
     setFlipping(true);
     try {
-      const videoTracks = local.current?.getVideoTracks() ?? [];
-      if (videoTracks.length > 0) {
-        // Try applyConstraints first (supported on most mobile browsers)
-        try {
-          await videoTracks[0].applyConstraints({ facingMode: { exact: nextFacing } });
-        } catch {
-          // applyConstraints failed (desktop or strict browser) — get a new stream
-          const newStream = await getMedia(c.media, nextFacing);
-          const [newVideoTrack] = newStream.getVideoTracks();
-          if (newVideoTrack && pc.current) {
-            const sender = pc.current.getSenders().find((s) => s.track?.kind === 'video');
-            if (sender) await sender.replaceTrack(newVideoTrack);
-          }
-          // Stop old video tracks and replace the local stream's video
-          videoTracks.forEach((t) => t.stop());
-          const audioTracks = local.current?.getAudioTracks() ?? [];
-          local.current = new MediaStream([...audioTracks, ...newStream.getVideoTracks()]);
-        }
+      const newStream = await getMedia(c.media, nextFacing);
+      const [newVideoTrack] = newStream.getVideoTracks();
+      if (newVideoTrack && pc.current) {
+        const sender = pc.current.getSenders().find((s) => s.track?.kind === 'video');
+        if (sender) await sender.replaceTrack(newVideoTrack);
       }
+      local.current?.getVideoTracks().forEach((t) => t.stop());
+      const audioTracks = local.current?.getAudioTracks() ?? [];
+      local.current = new MediaStream([...audioTracks, ...newStream.getVideoTracks()]);
+
       update({ ...c, facingMode: nextFacing });
       rerender((n) => n + 1);
     } catch {
-      /* camera flip not supported — silently ignore */
+      /* camera flip not supported on this device */
     } finally {
       setFlipping(false);
     }
@@ -447,25 +438,48 @@ function useTone(kind: 'ring' | 'ringback' | null) {
   }, [kind]);
 }
 
-function getMedia(media: Media, facingMode: FacingMode = 'user') {
+async function getMedia(media: Media, facingMode: FacingMode = 'user'): Promise<MediaStream> {
+  const audioConstraints = {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    sampleRate: { ideal: 48000 },
+    channelCount: { ideal: 1 },
+  };
+
+  if (media === 'audio') {
+    return navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+  }
+
+  // 1. Try ideal HD video constraints with specified facingMode
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: audioConstraints,
+      video: {
+        facingMode: { ideal: facingMode },
+        width: { ideal: 1280, max: 1920 },
+        height: { ideal: 720, max: 1080 },
+        frameRate: { ideal: 30 },
+      },
+    });
+  } catch {
+    /* fallback to simple facingMode */
+  }
+
+  // 2. Fallback: simple facingMode
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: audioConstraints,
+      video: { facingMode: { ideal: facingMode } },
+    });
+  } catch {
+    /* fallback to plain video */
+  }
+
+  // 3. Final fallback: plain video
   return navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-      sampleRate: { ideal: 48000 },
-      channelCount: { ideal: 1 },
-    },
-    video:
-      media === 'video'
-        ? {
-            facingMode,
-            width: { ideal: 1280, max: 1920 },
-            height: { ideal: 720, max: 1080 },
-            frameRate: { ideal: 30, max: 60 },
-            aspectRatio: { ideal: 16 / 9 },
-          }
-        : false,
+    audio: true,
+    video: true,
   });
 }
 
@@ -542,7 +556,7 @@ function CallScreen({
           autoPlay
           playsInline
           muted
-          className="absolute inset-0 h-full w-full object-cover opacity-60 [transform:scaleX(-1)]"
+          className={`absolute inset-0 h-full w-full object-cover opacity-60 ${call.facingMode === 'user' ? '[transform:scaleX(-1)]' : ''}`}
           ref={(el) => {
             if (el && el.srcObject !== local) el.srcObject = local;
           }}
@@ -572,7 +586,7 @@ function CallScreen({
           autoPlay
           playsInline
           muted
-          className="absolute right-4 z-20 h-44 w-28 rounded-2xl object-cover shadow-2xl ring-1 ring-white/20 [transform:scaleX(-1)] sm:h-56 sm:w-36"
+          className={`absolute right-4 z-20 h-44 w-28 rounded-2xl object-cover shadow-2xl ring-1 ring-white/20 sm:h-56 sm:w-36 ${call.facingMode === 'user' ? '[transform:scaleX(-1)]' : ''}`}
           style={{ top: 'calc(env(safe-area-inset-top) + 16px)' }}
           ref={(el) => {
             if (el && el.srcObject !== local) el.srcObject = local;

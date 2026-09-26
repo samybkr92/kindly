@@ -85,7 +85,7 @@ function previewOf(m: MessageDoc, viewerId: ObjectId): string {
 
 /** The viewer's inbox. Threads with a blocked participant are hidden. */
 export async function listConversations(viewerId: ObjectId): Promise<PublicConversation[]> {
-  const [cCol, mCol, pCol] = await Promise.all([conversations(), messages(), profiles()]);
+  const [cCol, mCol, pCol, fCol] = await Promise.all([conversations(), messages(), profiles(), follows()]);
   const blocked = await blockedIdsFor(viewerId);
 
   // $all keeps the viewer required; $nin drops any thread whose other member
@@ -106,7 +106,7 @@ export async function listConversations(viewerId: ObjectId): Promise<PublicConve
     .map((c) => c.participantIds.find((p) => !p.equals(viewerId)))
     .filter((x): x is ObjectId => Boolean(x));
 
-  const [others, lastMessages, unreadRows] = await Promise.all([
+  const [others, lastMessages, unreadRows, followings, viewerSentRaw] = await Promise.all([
     pCol.find({ _id: { $in: otherIds } }).toArray(),
     // The newest live message of each thread, however quiet the thread.
     mCol
@@ -130,36 +130,51 @@ export async function listConversations(viewerId: ObjectId): Promise<PublicConve
         { $group: { _id: '$conversationId', count: { $sum: 1 } } },
       ])
       .toArray(),
+    fCol.find({ followerId: viewerId, followingId: { $in: otherIds } }, { projection: { followingId: 1 } }).toArray(),
+    mCol.distinct('conversationId', { conversationId: { $in: convs.map((c) => c._id) }, senderId: viewerId }),
   ]);
 
   const otherById = new Map(others.map((o) => [o._id.toHexString(), o]));
   const unreadByConv = new Map(unreadRows.map((u) => [u._id.toHexString(), u.count]));
-
   const previewByConv = new Map(lastMessages.map((m) => [m.conversationId.toHexString(), previewOf(m, viewerId)]));
+  const followingSet = new Set(followings.map((f) => f.followingId.toHexString()));
+  const viewerSentSet = new Set((viewerSentRaw as ObjectId[]).map((id) => id.toHexString()));
 
   return convs
     .map((c) => {
       const otherId = c.participantIds.find((p) => !p.equals(viewerId));
       const other = otherId ? otherById.get(otherId.toHexString()) : null;
       if (!other) return null;
+      const isFollowing = otherId ? followingSet.has(otherId.toHexString()) : true;
+      const hasSent = viewerSentSet.has(c._id.toHexString());
+      const isRequest = !isFollowing && !hasSent;
+
       return toPublicConversation(
         c,
         other,
         unreadByConv.get(c._id.toHexString()) ?? 0,
-        previewByConv.get(c._id.toHexString()) ?? null
+        previewByConv.get(c._id.toHexString()) ?? null,
+        isRequest
       );
     })
     .filter((c): c is PublicConversation => c !== null);
 }
 
+export async function deleteConversation(conversationId: ObjectId, viewerId: ObjectId): Promise<void> {
+  await assertConversationParticipant(conversationId, viewerId);
+  const [cCol, mCol] = await Promise.all([conversations(), messages()]);
+  await mCol.deleteMany({ conversationId });
+  await cCol.deleteOne({ _id: conversationId });
+}
+
 export async function getConversation(
   conversationId: ObjectId,
   viewerId: ObjectId
-): Promise<{ other: PublicConversation['other']; blocked: boolean; vibe: VibeId } | null> {
+): Promise<{ other: PublicConversation['other']; blocked: boolean; vibe: VibeId; isRequest: boolean } | null> {
   // Participation is checked before anything else is read.
   await assertConversationParticipant(conversationId, viewerId);
 
-  const [cCol, pCol] = await Promise.all([conversations(), profiles()]);
+  const [cCol, pCol, mCol, fCol] = await Promise.all([conversations(), profiles(), messages(), follows()]);
   const conv = await cCol.findOne({ _id: conversationId });
   if (!conv) return null;
 
@@ -167,6 +182,11 @@ export async function getConversation(
   if (!otherId) return null;
   const other = await pCol.findOne({ _id: otherId });
   if (!other) return null;
+
+  const [following, viewerSent] = await Promise.all([
+    fCol.findOne({ followerId: viewerId, followingId: otherId }, { projection: { _id: 1 } }),
+    mCol.findOne({ conversationId, senderId: viewerId }, { projection: { _id: 1 } }),
+  ]);
 
   return {
     other: {
@@ -177,6 +197,7 @@ export async function getConversation(
     },
     blocked: await conversationHasBlock(conversationId, viewerId),
     vibe: conv.vibe ?? 'default',
+    isRequest: !following && !viewerSent,
   };
 }
 
